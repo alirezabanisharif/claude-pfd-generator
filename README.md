@@ -98,7 +98,7 @@ The output is a conceptual PFD. It is not an issued-for-design document, does no
 
 ## Credits & license
 
-- Original skill and P&ID workflow: **Scott Duncan** ([LinkedIn](https://www.linkedin.com/in/scottduncanai/) · [scottduncanai.com](https://scottduncanai.com/))
-- PFD edition (pfd_lib, style guide, examples): **Alireza**
+Built on the MIT-licensed pfd-generator by Scott Duncan.
+PFD edition, icon library and style by Alireza Banisharif.
 
-[MIT](LICENSE). The license covers the skill text and code. It does not make generated drawings correct or replace engineering judgment.
+[MIT License](LICENSE). Review every drawing before use: the output is a conceptual PFD and does not replace engineering judgment.

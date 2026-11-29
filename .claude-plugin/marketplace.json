@@ -2,7 +2,7 @@
   "name": "claude-pfd-generator",
   "description": "Generate professional process flow diagrams (PFDs) and conceptual P&IDs with Claude as editable SVGs.",
   "owner": {
-    "name": "Alireza"
+    "name": "Alireza Banisharif"
   },
   "plugins": [
     {
