@@ -1,0 +1,31 @@
+{
+  "name": "claude-pfd-generator",
+  "description": "Generate professional process flow diagrams (PFDs) and conceptual P&IDs with Claude as editable SVGs.",
+  "owner": {
+    "name": "Alireza"
+  },
+  "plugins": [
+    {
+      "name": "pfd-generator",
+      "displayName": "Claude PFD Generator (Professional Edition)",
+      "source": "./",
+      "skills": [
+        "./skills/pfd-generator"
+      ],
+      "strict": false,
+      "description": "Generate PFDs with equipment strip, stream flags, mass-balanced stream table and title block, plus conceptual P&IDs with complete ISA control loops. Based on Scott Duncan's pfd-generator.",
+      "category": "process-engineering",
+      "tags": [
+        "p&id",
+        "pfd",
+        "diagram",
+        "isa-5.1",
+        "process-control",
+        "svg",
+        "stream-table",
+        "flowsheet"
+      ],
+      "license": "MIT"
+    }
+  ]
+}
