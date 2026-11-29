@@ -1,0 +1,2472 @@
+{
+ "version": 1,
+ "box": [
+  100,
+  100
+ ],
+ "count": 117,
+ "symbols": [
+  {
+   "name": "vessel_vertical",
+   "label": "Vertical vessel",
+   "category": "vessels",
+   "tag_prefix": "V-",
+   "standard": null,
+   "file": "vessels/vessel_vertical.svg",
+   "ports": {
+    "top": [
+     50,
+     8
+    ],
+    "bottom": [
+     50,
+     92
+    ],
+    "left": [
+     35,
+     50
+    ],
+    "right": [
+     65,
+     50
+    ]
+   }
+  },
+  {
+   "name": "vessel_vertical_liquid",
+   "label": "Vertical drum with liquid",
+   "category": "vessels",
+   "tag_prefix": "V-",
+   "standard": null,
+   "file": "vessels/vessel_vertical_liquid.svg",
+   "ports": {
+    "top": [
+     50,
+     8
+    ],
+    "bottom": [
+     50,
+     92
+    ],
+    "left": [
+     35,
+     45
+    ],
+    "right": [
+     65,
+     45
+    ]
+   }
+  },
+  {
+   "name": "knockout_drum",
+   "label": "Knock-out drum (demister)",
+   "category": "vessels",
+   "tag_prefix": "V-",
+   "standard": null,
+   "file": "vessels/knockout_drum.svg",
+   "ports": {
+    "top": [
+     50,
+     8
+    ],
+    "bottom": [
+     50,
+     92
+    ],
+    "inlet": [
+     35,
+     55
+    ],
+    "right": [
+     65,
+     55
+    ]
+   }
+  },
+  {
+   "name": "drum_horizontal",
+   "label": "Horizontal drum",
+   "category": "vessels",
+   "tag_prefix": "V-",
+   "standard": null,
+   "file": "vessels/drum_horizontal.svg",
+   "ports": {
+    "top": [
+     50,
+     34
+    ],
+    "bottom": [
+     50,
+     66
+    ],
+    "left": [
+     8,
+     50
+    ],
+    "right": [
+     92,
+     50
+    ]
+   }
+  },
+  {
+   "name": "drum_horizontal_boot",
+   "label": "Horizontal drum with boot",
+   "category": "vessels",
+   "tag_prefix": "V-",
+   "standard": null,
+   "file": "vessels/drum_horizontal_boot.svg",
+   "ports": {
+    "top": [
+     50,
+     30
+    ],
+    "bottom": [
+     64,
+     76
+    ],
+    "left": [
+     8,
+     46
+    ],
+    "right": [
+     92,
+     46
+    ]
+   }
+  },
+  {
+   "name": "column_trays",
+   "label": "Tray column",
+   "category": "vessels",
+   "tag_prefix": "T-",
+   "standard": null,
+   "file": "vessels/column_trays.svg",
+   "ports": {
+    "top": [
+     50,
+     4
+    ],
+    "bottom": [
+     50,
+     96
+    ],
+    "left": [
+     36,
+     50
+    ],
+    "right": [
+     64,
+     50
+    ]
+   }
+  },
+  {
+   "name": "column_packed",
+   "label": "Packed column",
+   "category": "vessels",
+   "tag_prefix": "T-",
+   "standard": null,
+   "file": "vessels/column_packed.svg",
+   "ports": {
+    "top": [
+     50,
+     4
+    ],
+    "bottom": [
+     50,
+     96
+    ],
+    "left": [
+     36,
+     50
+    ],
+    "right": [
+     64,
+     50
+    ]
+   }
+  },
+  {
+   "name": "column_fluidized_bed",
+   "label": "Fluidized-bed column",
+   "category": "vessels",
+   "tag_prefix": "T-",
+   "standard": null,
+   "file": "vessels/column_fluidized_bed.svg",
+   "ports": {
+    "top": [
+     50,
+     4
+    ],
+    "bottom": [
+     50,
+     96
+    ],
+    "left": [
+     36,
+     50
+    ],
+    "right": [
+     64,
+     50
+    ]
+   }
+  },
+  {
+   "name": "column_baffle",
+   "label": "Baffle-tray column",
+   "category": "vessels",
+   "tag_prefix": "T-",
+   "standard": null,
+   "file": "vessels/column_baffle.svg",
+   "ports": {
+    "top": [
+     50,
+     4
+    ],
+    "bottom": [
+     50,
+     96
+    ],
+    "left": [
+     36,
+     50
+    ],
+    "right": [
+     64,
+     50
+    ]
+   }
+  },
+  {
+   "name": "mixing_vessel",
+   "label": "Mixing vessel (agitated)",
+   "category": "vessels",
+   "tag_prefix": "R-",
+   "standard": null,
+   "file": "vessels/mixing_vessel.svg",
+   "ports": {
+    "top": [
+     60,
+     24
+    ],
+    "bottom": [
+     50,
+     94
+    ],
+    "left": [
+     26,
+     55
+    ],
+    "right": [
+     74,
+     55
+    ]
+   }
+  },
+  {
+   "name": "jacketed_vessel",
+   "label": "Jacketed vessel",
+   "category": "vessels",
+   "tag_prefix": "R-",
+   "standard": null,
+   "file": "vessels/jacketed_vessel.svg",
+   "ports": {
+    "top": [
+     60,
+     18
+    ],
+    "bottom": [
+     50,
+     90
+    ],
+    "jacket_in": [
+     22,
+     80
+    ],
+    "jacket_out": [
+     78,
+     44
+    ]
+   }
+  },
+  {
+   "name": "reactor_fixed_bed",
+   "label": "Fixed-bed reactor",
+   "category": "vessels",
+   "tag_prefix": "R-",
+   "standard": null,
+   "file": "vessels/reactor_fixed_bed.svg",
+   "ports": {
+    "top": [
+     50,
+     6
+    ],
+    "bottom": [
+     50,
+     94
+    ],
+    "left": [
+     32,
+     50
+    ],
+    "right": [
+     68,
+     50
+    ]
+   }
+  },
+  {
+   "name": "reactor_tubular",
+   "label": "Multitubular reactor",
+   "category": "vessels",
+   "tag_prefix": "R-",
+   "standard": null,
+   "file": "vessels/reactor_tubular.svg",
+   "ports": {
+    "top": [
+     50,
+     6
+    ],
+    "bottom": [
+     50,
+     94
+    ],
+    "shell_in": [
+     68,
+     70
+    ],
+    "shell_out": [
+     32,
+     30
+    ]
+   }
+  },
+  {
+   "name": "reactor_fluidized",
+   "label": "Fluidized-bed reactor",
+   "category": "vessels",
+   "tag_prefix": "R-",
+   "standard": null,
+   "file": "vessels/reactor_fluidized.svg",
+   "ports": {
+    "top": [
+     50,
+     8
+    ],
+    "bottom": [
+     50,
+     94
+    ],
+    "left": [
+     40,
+     70
+    ],
+    "right": [
+     60,
+     70
+    ]
+   }
+  },
+  {
+   "name": "tank_cone_roof",
+   "label": "Cone-roof tank",
+   "category": "vessels",
+   "tag_prefix": "TK-",
+   "standard": null,
+   "file": "vessels/tank_cone_roof.svg",
+   "ports": {
+    "top": [
+     50,
+     16
+    ],
+    "bottom": [
+     50,
+     88
+    ],
+    "left": [
+     12,
+     80
+    ],
+    "right": [
+     88,
+     80
+    ]
+   }
+  },
+  {
+   "name": "tank_dome_roof",
+   "label": "Dome-roof tank",
+   "category": "vessels",
+   "tag_prefix": "TK-",
+   "standard": null,
+   "file": "vessels/tank_dome_roof.svg",
+   "ports": {
+    "top": [
+     50,
+     20
+    ],
+    "bottom": [
+     50,
+     88
+    ],
+    "left": [
+     12,
+     80
+    ],
+    "right": [
+     88,
+     80
+    ]
+   }
+  },
+  {
+   "name": "tank_floating_roof",
+   "label": "Floating-roof tank",
+   "category": "vessels",
+   "tag_prefix": "TK-",
+   "standard": null,
+   "file": "vessels/tank_floating_roof.svg",
+   "ports": {
+    "top": [
+     50,
+     22
+    ],
+    "bottom": [
+     50,
+     88
+    ],
+    "left": [
+     12,
+     80
+    ],
+    "right": [
+     88,
+     80
+    ]
+   }
+  },
+  {
+   "name": "tank_open",
+   "label": "Open tank / pit",
+   "category": "vessels",
+   "tag_prefix": "TK-",
+   "standard": null,
+   "file": "vessels/tank_open.svg",
+   "ports": {
+    "top": [
+     50,
+     24
+    ],
+    "bottom": [
+     50,
+     88
+    ],
+    "left": [
+     12,
+     80
+    ],
+    "right": [
+     88,
+     80
+    ]
+   }
+  },
+  {
+   "name": "sphere",
+   "label": "Pressure sphere",
+   "category": "vessels",
+   "tag_prefix": "TK-",
+   "standard": null,
+   "file": "vessels/sphere.svg",
+   "ports": {
+    "top": [
+     50,
+     12
+    ],
+    "bottom": [
+     50,
+     80
+    ],
+    "left": [
+     16,
+     46
+    ],
+    "right": [
+     84,
+     46
+    ]
+   }
+  },
+  {
+   "name": "hopper",
+   "label": "Bin / hopper / silo",
+   "category": "vessels",
+   "tag_prefix": "SI-",
+   "standard": null,
+   "file": "vessels/hopper.svg",
+   "ports": {
+    "top": [
+     50,
+     8
+    ],
+    "bottom": [
+     50,
+     90
+    ],
+    "left": [
+     22,
+     30
+    ],
+    "right": [
+     78,
+     30
+    ]
+   }
+  },
+  {
+   "name": "gas_bottle",
+   "label": "Gas cylinder",
+   "category": "vessels",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "vessels/gas_bottle.svg",
+   "ports": {
+    "top": [
+     50,
+     8
+    ],
+    "bottom": [
+     50,
+     92
+    ]
+   }
+  },
+  {
+   "name": "hx_generic",
+   "label": "Heat exchanger",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": "ISO 10628-2",
+   "file": "heat_transfer/hx_generic.svg",
+   "ports": {
+    "left": [
+     20,
+     50
+    ],
+    "right": [
+     80,
+     50
+    ],
+    "top": [
+     50,
+     20
+    ],
+    "bottom": [
+     50,
+     80
+    ]
+   }
+  },
+  {
+   "name": "heater",
+   "label": "Heater (utility arrow)",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": null,
+   "file": "heat_transfer/heater.svg",
+   "ports": {
+    "left": [
+     20,
+     50
+    ],
+    "right": [
+     80,
+     50
+    ],
+    "top": [
+     50,
+     20
+    ],
+    "bottom": [
+     50,
+     80
+    ]
+   }
+  },
+  {
+   "name": "cooler",
+   "label": "Cooler (utility arrow)",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": null,
+   "file": "heat_transfer/cooler.svg",
+   "ports": {
+    "left": [
+     20,
+     50
+    ],
+    "right": [
+     80,
+     50
+    ],
+    "top": [
+     50,
+     20
+    ],
+    "bottom": [
+     50,
+     80
+    ]
+   }
+  },
+  {
+   "name": "condenser",
+   "label": "Condenser",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": null,
+   "file": "heat_transfer/condenser.svg",
+   "ports": {
+    "left": [
+     20,
+     50
+    ],
+    "right": [
+     80,
+     50
+    ],
+    "cw_in": [
+     50,
+     6
+    ],
+    "cw_out": [
+     50,
+     94
+    ]
+   }
+  },
+  {
+   "name": "shell_tube_fixed",
+   "label": "Shell and tube (fixed tubesheet, BEM)",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": "TEMA BEM",
+   "file": "heat_transfer/shell_tube_fixed.svg",
+   "ports": {
+    "left": [
+     10,
+     50
+    ],
+    "right": [
+     90,
+     50
+    ],
+    "shell_in": [
+     30,
+     36
+    ],
+    "shell_out": [
+     70,
+     64
+    ]
+   }
+  },
+  {
+   "name": "shell_tube_u",
+   "label": "Shell and tube (U-tube, BEU)",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": "TEMA BEU",
+   "file": "heat_transfer/shell_tube_u.svg",
+   "ports": {
+    "tube_in": [
+     10,
+     44
+    ],
+    "tube_out": [
+     10,
+     56
+    ],
+    "shell_in": [
+     32,
+     36
+    ],
+    "shell_out": [
+     66,
+     64
+    ]
+   }
+  },
+  {
+   "name": "kettle_reboiler",
+   "label": "Kettle reboiler",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": "TEMA BKU",
+   "file": "heat_transfer/kettle_reboiler.svg",
+   "ports": {
+    "tube_in": [
+     8,
+     46
+    ],
+    "tube_out": [
+     8,
+     54
+    ],
+    "vapour": [
+     62,
+     28
+    ],
+    "liquid_in": [
+     50,
+     72
+    ],
+    "overflow": [
+     84,
+     72
+    ]
+   }
+  },
+  {
+   "name": "plate_hx",
+   "label": "Plate heat exchanger",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": null,
+   "file": "heat_transfer/plate_hx.svg",
+   "ports": {
+    "a_in": [
+     32,
+     26
+    ],
+    "a_out": [
+     68,
+     74
+    ],
+    "b_in": [
+     68,
+     26
+    ],
+    "b_out": [
+     32,
+     74
+    ]
+   }
+  },
+  {
+   "name": "plate_frame_hx",
+   "label": "Plate-and-frame exchanger",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": null,
+   "file": "heat_transfer/plate_frame_hx.svg",
+   "ports": {
+    "a_in": [
+     20,
+     30
+    ],
+    "a_out": [
+     80,
+     70
+    ],
+    "b_in": [
+     80,
+     30
+    ],
+    "b_out": [
+     20,
+     70
+    ]
+   }
+  },
+  {
+   "name": "double_pipe_hx",
+   "label": "Double-pipe exchanger",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": null,
+   "file": "heat_transfer/double_pipe_hx.svg",
+   "ports": {
+    "inner_in": [
+     10,
+     40
+    ],
+    "inner_out": [
+     10,
+     60
+    ],
+    "outer_in": [
+     24,
+     34
+    ],
+    "outer_out": [
+     24,
+     66
+    ]
+   }
+  },
+  {
+   "name": "spiral_hx",
+   "label": "Spiral heat exchanger",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": null,
+   "file": "heat_transfer/spiral_hx.svg",
+   "ports": {
+    "a_in": [
+     50,
+     18
+    ],
+    "a_out": [
+     50,
+     50
+    ],
+    "b_in": [
+     82,
+     50
+    ],
+    "b_out": [
+     18,
+     50
+    ]
+   }
+  },
+  {
+   "name": "air_cooler",
+   "label": "Air-cooled exchanger",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": null,
+   "file": "heat_transfer/air_cooler.svg",
+   "ports": {
+    "left": [
+     10,
+     39
+    ],
+    "right": [
+     90,
+     39
+    ]
+   }
+  },
+  {
+   "name": "finned_tube",
+   "label": "Finned-tube exchanger",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": null,
+   "file": "heat_transfer/finned_tube.svg",
+   "ports": {
+    "left": [
+     12,
+     50
+    ],
+    "right": [
+     88,
+     50
+    ]
+   }
+  },
+  {
+   "name": "coil_hx",
+   "label": "Coil heat exchanger",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": null,
+   "file": "heat_transfer/coil_hx.svg",
+   "ports": {
+    "left": [
+     12,
+     50
+    ],
+    "right": [
+     88,
+     50
+    ]
+   }
+  },
+  {
+   "name": "fired_heater",
+   "label": "Fired heater",
+   "category": "heat_transfer",
+   "tag_prefix": "H-",
+   "standard": null,
+   "file": "heat_transfer/fired_heater.svg",
+   "ports": {
+    "left": [
+     18,
+     54
+    ],
+    "right": [
+     82,
+     54
+    ],
+    "stack": [
+     50,
+     6
+    ],
+    "fuel": [
+     50,
+     94
+    ]
+   }
+  },
+  {
+   "name": "electric_heater",
+   "label": "Electric heater",
+   "category": "heat_transfer",
+   "tag_prefix": "E-",
+   "standard": null,
+   "file": "heat_transfer/electric_heater.svg",
+   "ports": {
+    "left": [
+     20,
+     50
+    ],
+    "right": [
+     80,
+     50
+    ]
+   }
+  },
+  {
+   "name": "boiler",
+   "label": "Boiler / steam generator",
+   "category": "heat_transfer",
+   "tag_prefix": "B-",
+   "standard": null,
+   "file": "heat_transfer/boiler.svg",
+   "ports": {
+    "steam": [
+     50,
+     8
+    ],
+    "bfw": [
+     22,
+     70
+    ],
+    "fuel": [
+     50,
+     92
+    ]
+   }
+  },
+  {
+   "name": "cooling_tower",
+   "label": "Cooling tower (induced draft)",
+   "category": "heat_transfer",
+   "tag_prefix": "CT-",
+   "standard": null,
+   "file": "heat_transfer/cooling_tower.svg",
+   "ports": {
+    "hot_in": [
+     30,
+     24
+    ],
+    "cold_out": [
+     90,
+     86
+    ]
+   }
+  },
+  {
+   "name": "pump_centrifugal",
+   "label": "Centrifugal pump",
+   "category": "rotating",
+   "tag_prefix": "P-",
+   "standard": null,
+   "file": "rotating/pump_centrifugal.svg",
+   "ports": {
+    "suction": [
+     28,
+     52
+    ],
+    "discharge": [
+     64,
+     18
+    ]
+   }
+  },
+  {
+   "name": "pump_iso",
+   "label": "Pump, ISO 10628-2",
+   "category": "rotating",
+   "tag_prefix": "P-",
+   "standard": "ISO 10628-2 2322",
+   "file": "rotating/pump_iso.svg",
+   "ports": {
+    "suction": [
+     22,
+     50
+    ],
+    "discharge": [
+     78,
+     50
+    ]
+   }
+  },
+  {
+   "name": "pump_gear",
+   "label": "Gear pump",
+   "category": "rotating",
+   "tag_prefix": "P-",
+   "standard": "ISO 10628-2 8091",
+   "file": "rotating/pump_gear.svg",
+   "ports": {
+    "suction": [
+     22,
+     50
+    ],
+    "discharge": [
+     78,
+     50
+    ]
+   }
+  },
+  {
+   "name": "pump_screw",
+   "label": "Screw pump",
+   "category": "rotating",
+   "tag_prefix": "P-",
+   "standard": "ISO 10628-2 8092",
+   "file": "rotating/pump_screw.svg",
+   "ports": {
+    "suction": [
+     14,
+     50
+    ],
+    "discharge": [
+     86,
+     50
+    ]
+   }
+  },
+  {
+   "name": "pump_progressive_cavity",
+   "label": "Progressive-cavity pump",
+   "category": "rotating",
+   "tag_prefix": "P-",
+   "standard": null,
+   "file": "rotating/pump_progressive_cavity.svg",
+   "ports": {
+    "suction": [
+     12,
+     50
+    ],
+    "discharge": [
+     88,
+     50
+    ]
+   }
+  },
+  {
+   "name": "pump_diaphragm",
+   "label": "Diaphragm pump",
+   "category": "rotating",
+   "tag_prefix": "P-",
+   "standard": "ISO 10628-2",
+   "file": "rotating/pump_diaphragm.svg",
+   "ports": {
+    "suction": [
+     22,
+     50
+    ],
+    "discharge": [
+     78,
+     50
+    ]
+   }
+  },
+  {
+   "name": "pump_reciprocating",
+   "label": "Reciprocating pump",
+   "category": "rotating",
+   "tag_prefix": "P-",
+   "standard": "ISO 10628-2",
+   "file": "rotating/pump_reciprocating.svg",
+   "ports": {
+    "suction": [
+     22,
+     50
+    ],
+    "discharge": [
+     78,
+     50
+    ]
+   }
+  },
+  {
+   "name": "pump_peristaltic",
+   "label": "Peristaltic pump",
+   "category": "rotating",
+   "tag_prefix": "P-",
+   "standard": null,
+   "file": "rotating/pump_peristaltic.svg",
+   "ports": {
+    "suction": [
+     22,
+     50
+    ],
+    "discharge": [
+     78,
+     50
+    ]
+   }
+  },
+  {
+   "name": "pump_submersible",
+   "label": "Submersible / sump pump",
+   "category": "rotating",
+   "tag_prefix": "P-",
+   "standard": null,
+   "file": "rotating/pump_submersible.svg",
+   "ports": {
+    "discharge": [
+     60,
+     18
+    ]
+   }
+  },
+  {
+   "name": "vacuum_pump_liquid_ring",
+   "label": "Liquid-ring vacuum pump",
+   "category": "rotating",
+   "tag_prefix": "K-",
+   "standard": "ISO 10628-2",
+   "file": "rotating/vacuum_pump_liquid_ring.svg",
+   "ports": {
+    "suction": [
+     22,
+     50
+    ],
+    "discharge": [
+     78,
+     50
+    ]
+   }
+  },
+  {
+   "name": "ejector",
+   "label": "Ejector / eductor",
+   "category": "rotating",
+   "tag_prefix": "J-",
+   "standard": "ISO 10628-2",
+   "file": "rotating/ejector.svg",
+   "ports": {
+    "motive": [
+     10,
+     50
+    ],
+    "suction": [
+     25,
+     62
+    ],
+    "outlet": [
+     90,
+     50
+    ]
+   }
+  },
+  {
+   "name": "compressor",
+   "label": "Compressor",
+   "category": "rotating",
+   "tag_prefix": "K-",
+   "standard": null,
+   "file": "rotating/compressor.svg",
+   "ports": {
+    "inlet": [
+     20,
+     50
+    ],
+    "outlet": [
+     80,
+     50
+    ]
+   }
+  },
+  {
+   "name": "compressor_iso",
+   "label": "Compressor, ISO 10628-2",
+   "category": "rotating",
+   "tag_prefix": "K-",
+   "standard": "ISO 10628-2 2302",
+   "file": "rotating/compressor_iso.svg",
+   "ports": {
+    "inlet": [
+     20,
+     50
+    ],
+    "outlet": [
+     80,
+     50
+    ]
+   }
+  },
+  {
+   "name": "compressor_reciprocating",
+   "label": "Reciprocating compressor",
+   "category": "rotating",
+   "tag_prefix": "K-",
+   "standard": null,
+   "file": "rotating/compressor_reciprocating.svg",
+   "ports": {
+    "inlet": [
+     24,
+     31
+    ],
+    "outlet": [
+     76,
+     31
+    ]
+   }
+  },
+  {
+   "name": "compressor_screw",
+   "label": "Screw compressor",
+   "category": "rotating",
+   "tag_prefix": "K-",
+   "standard": null,
+   "file": "rotating/compressor_screw.svg",
+   "ports": {
+    "inlet": [
+     22,
+     50
+    ],
+    "outlet": [
+     78,
+     50
+    ]
+   }
+  },
+  {
+   "name": "fan",
+   "label": "Fan / blower",
+   "category": "rotating",
+   "tag_prefix": "K-",
+   "standard": "ISO 10628-2 X8164",
+   "file": "rotating/fan.svg",
+   "ports": {
+    "inlet": [
+     20,
+     50
+    ],
+    "outlet": [
+     80,
+     50
+    ]
+   }
+  },
+  {
+   "name": "blower_centrifugal",
+   "label": "Centrifugal blower (scroll)",
+   "category": "rotating",
+   "tag_prefix": "K-",
+   "standard": null,
+   "file": "rotating/blower_centrifugal.svg",
+   "ports": {
+    "inlet": [
+     50,
+     50
+    ],
+    "outlet": [
+     84,
+     28
+    ]
+   }
+  },
+  {
+   "name": "turbine",
+   "label": "Turbine / expander",
+   "category": "rotating",
+   "tag_prefix": "X-",
+   "standard": null,
+   "file": "rotating/turbine.svg",
+   "ports": {
+    "inlet": [
+     20,
+     50
+    ],
+    "outlet": [
+     80,
+     50
+    ]
+   }
+  },
+  {
+   "name": "motor",
+   "label": "Electric motor",
+   "category": "rotating",
+   "tag_prefix": "M-",
+   "standard": null,
+   "file": "rotating/motor.svg",
+   "ports": {
+    "shaft": [
+     50,
+     28
+    ]
+   }
+  },
+  {
+   "name": "agitator",
+   "label": "Agitator (motor + impeller)",
+   "category": "mixing",
+   "tag_prefix": "A-",
+   "standard": null,
+   "file": "mixing/agitator.svg",
+   "ports": {
+    "mount": [
+     50,
+     22
+    ]
+   }
+  },
+  {
+   "name": "cyclone",
+   "label": "Cyclone",
+   "category": "separation",
+   "tag_prefix": "CY-",
+   "standard": null,
+   "file": "separation/cyclone.svg",
+   "ports": {
+    "inlet": [
+     28,
+     18
+    ],
+    "gas_out": [
+     50,
+     4
+    ],
+    "solids_out": [
+     50,
+     92
+    ]
+   }
+  },
+  {
+   "name": "hydrocyclone",
+   "label": "Hydrocyclone",
+   "category": "separation",
+   "tag_prefix": "CY-",
+   "standard": null,
+   "file": "separation/hydrocyclone.svg",
+   "ports": {
+    "inlet": [
+     36,
+     16
+    ],
+    "overflow": [
+     50,
+     10
+    ],
+    "underflow": [
+     50,
+     92
+    ]
+   }
+  },
+  {
+   "name": "scrubber_packed",
+   "label": "Packed scrubber",
+   "category": "separation",
+   "tag_prefix": "T-",
+   "standard": null,
+   "file": "separation/scrubber_packed.svg",
+   "ports": {
+    "gas_out": [
+     50,
+     4
+    ],
+    "liquid_in": [
+     66,
+     24
+    ],
+    "gas_in": [
+     34,
+     70
+    ],
+    "bottom": [
+     50,
+     96
+    ]
+   }
+  },
+  {
+   "name": "spray_tower",
+   "label": "Spray tower",
+   "category": "separation",
+   "tag_prefix": "T-",
+   "standard": null,
+   "file": "separation/spray_tower.svg",
+   "ports": {
+    "gas_out": [
+     50,
+     4
+    ],
+    "liquid_in": [
+     66,
+     26
+    ],
+    "gas_in": [
+     34,
+     72
+    ],
+    "bottom": [
+     50,
+     96
+    ]
+   }
+  },
+  {
+   "name": "venturi_scrubber",
+   "label": "Venturi scrubber",
+   "category": "separation",
+   "tag_prefix": "S-",
+   "standard": null,
+   "file": "separation/venturi_scrubber.svg",
+   "ports": {
+    "gas_in": [
+     50,
+     8
+    ],
+    "liquid_in": [
+     22,
+     30
+    ],
+    "outlet": [
+     50,
+     92
+    ]
+   }
+  },
+  {
+   "name": "electrostatic_precipitator",
+   "label": "Electrostatic precipitator",
+   "category": "separation",
+   "tag_prefix": "ESP-",
+   "standard": null,
+   "file": "separation/electrostatic_precipitator.svg",
+   "ports": {
+    "inlet": [
+     16,
+     47
+    ],
+    "outlet": [
+     84,
+     47
+    ],
+    "dust": [
+     50,
+     88
+    ]
+   }
+  },
+  {
+   "name": "centrifuge",
+   "label": "Centrifuge (solid bowl)",
+   "category": "separation",
+   "tag_prefix": "CF-",
+   "standard": null,
+   "file": "separation/centrifuge.svg",
+   "ports": {
+    "feed": [
+     50,
+     18
+    ],
+    "liquid": [
+     78,
+     40
+    ],
+    "solids": [
+     22,
+     70
+    ]
+   }
+  },
+  {
+   "name": "decanter",
+   "label": "Decanter centrifuge",
+   "category": "separation",
+   "tag_prefix": "CF-",
+   "standard": null,
+   "file": "separation/decanter.svg",
+   "ports": {
+    "feed": [
+     12,
+     50
+    ],
+    "liquid": [
+     30,
+     62
+    ],
+    "solids": [
+     88,
+     50
+    ]
+   }
+  },
+  {
+   "name": "filter",
+   "label": "Filter",
+   "category": "separation",
+   "tag_prefix": "F-",
+   "standard": "ISO 10628-2",
+   "file": "separation/filter.svg",
+   "ports": {
+    "inlet": [
+     24,
+     50
+    ],
+    "outlet": [
+     76,
+     50
+    ],
+    "top": [
+     50,
+     24
+    ],
+    "bottom": [
+     50,
+     76
+    ]
+   }
+  },
+  {
+   "name": "filter_bag",
+   "label": "Bag / gas filter",
+   "category": "separation",
+   "tag_prefix": "F-",
+   "standard": null,
+   "file": "separation/filter_bag.svg",
+   "ports": {
+    "inlet": [
+     24,
+     44
+    ],
+    "outlet": [
+     76,
+     14
+    ],
+    "dust": [
+     50,
+     92
+    ]
+   }
+  },
+  {
+   "name": "filter_cartridge",
+   "label": "Cartridge filter",
+   "category": "separation",
+   "tag_prefix": "F-",
+   "standard": null,
+   "file": "separation/filter_cartridge.svg",
+   "ports": {
+    "inlet": [
+     30,
+     70
+    ],
+    "outlet": [
+     70,
+     30
+    ],
+    "drain": [
+     50,
+     92
+    ]
+   }
+  },
+  {
+   "name": "filter_fixed_bed",
+   "label": "Fixed-bed filter / adsorber",
+   "category": "separation",
+   "tag_prefix": "F-",
+   "standard": null,
+   "file": "separation/filter_fixed_bed.svg",
+   "ports": {
+    "top": [
+     50,
+     6
+    ],
+    "bottom": [
+     50,
+     94
+    ]
+   }
+  },
+  {
+   "name": "filter_rotary_drum",
+   "label": "Rotary drum filter",
+   "category": "separation",
+   "tag_prefix": "F-",
+   "standard": null,
+   "file": "separation/filter_rotary_drum.svg",
+   "ports": {
+    "feed": [
+     12,
+     70
+    ],
+    "filtrate": [
+     50,
+     48
+    ],
+    "cake": [
+     82,
+     30
+    ]
+   }
+  },
+  {
+   "name": "filter_press",
+   "label": "Filter press",
+   "category": "separation",
+   "tag_prefix": "F-",
+   "standard": null,
+   "file": "separation/filter_press.svg",
+   "ports": {
+    "feed": [
+     12,
+     40
+    ],
+    "filtrate": [
+     88,
+     62
+    ]
+   }
+  },
+  {
+   "name": "strainer",
+   "label": "Y-strainer",
+   "category": "separation",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "separation/strainer.svg",
+   "ports": {
+    "inlet": [
+     10,
+     40
+    ],
+    "outlet": [
+     90,
+     40
+    ]
+   }
+  },
+  {
+   "name": "screen",
+   "label": "Screen / sieve",
+   "category": "separation",
+   "tag_prefix": "SC-",
+   "standard": null,
+   "file": "separation/screen.svg",
+   "ports": {
+    "feed": [
+     14,
+     30
+    ],
+    "oversize": [
+     86,
+     70
+    ],
+    "undersize": [
+     50,
+     80
+    ]
+   }
+  },
+  {
+   "name": "dryer",
+   "label": "Dryer (tray)",
+   "category": "solids",
+   "tag_prefix": "D-",
+   "standard": null,
+   "file": "solids/dryer.svg",
+   "ports": {
+    "inlet": [
+     50,
+     12
+    ],
+    "outlet": [
+     50,
+     90
+    ],
+    "air_in": [
+     18,
+     70
+    ],
+    "air_out": [
+     82,
+     30
+    ]
+   }
+  },
+  {
+   "name": "dryer_spray",
+   "label": "Spray dryer",
+   "category": "solids",
+   "tag_prefix": "D-",
+   "standard": null,
+   "file": "solids/dryer_spray.svg",
+   "ports": {
+    "feed": [
+     50,
+     4
+    ],
+    "air_in": [
+     22,
+     20
+    ],
+    "air_out": [
+     78,
+     40
+    ],
+    "product": [
+     50,
+     88
+    ]
+   }
+  },
+  {
+   "name": "dryer_rotary",
+   "label": "Rotary dryer / kiln",
+   "category": "solids",
+   "tag_prefix": "D-",
+   "standard": null,
+   "file": "solids/dryer_rotary.svg",
+   "ports": {
+    "feed": [
+     10,
+     45
+    ],
+    "product": [
+     86,
+     57
+    ]
+   }
+  },
+  {
+   "name": "dryer_fluid_bed",
+   "label": "Fluid-bed dryer",
+   "category": "solids",
+   "tag_prefix": "D-",
+   "standard": null,
+   "file": "solids/dryer_fluid_bed.svg",
+   "ports": {
+    "feed": [
+     20,
+     40
+    ],
+    "product": [
+     80,
+     60
+    ],
+    "air_in": [
+     50,
+     90
+    ],
+    "air_out": [
+     50,
+     12
+    ]
+   }
+  },
+  {
+   "name": "dryer_belt",
+   "label": "Belt dryer",
+   "category": "solids",
+   "tag_prefix": "D-",
+   "standard": null,
+   "file": "solids/dryer_belt.svg",
+   "ports": {
+    "feed": [
+     10,
+     40
+    ],
+    "product": [
+     90,
+     60
+    ]
+   }
+  },
+  {
+   "name": "evaporator_thin_film",
+   "label": "Thin-film evaporator",
+   "category": "heat_transfer",
+   "tag_prefix": "EV-",
+   "standard": null,
+   "file": "heat_transfer/evaporator_thin_film.svg",
+   "ports": {
+    "feed": [
+     30,
+     22
+    ],
+    "vapour": [
+     70,
+     22
+    ],
+    "concentrate": [
+     50,
+     90
+    ]
+   }
+  },
+  {
+   "name": "static_mixer",
+   "label": "In-line static mixer",
+   "category": "mixing",
+   "tag_prefix": "M-",
+   "standard": null,
+   "file": "mixing/static_mixer.svg",
+   "ports": {
+    "inlet": [
+     10,
+     50
+    ],
+    "outlet": [
+     90,
+     50
+    ]
+   }
+  },
+  {
+   "name": "kneader",
+   "label": "Kneader / mixer",
+   "category": "mixing",
+   "tag_prefix": "M-",
+   "standard": null,
+   "file": "mixing/kneader.svg",
+   "ports": {
+    "feed": [
+     50,
+     30
+    ],
+    "outlet": [
+     50,
+     84
+    ]
+   }
+  },
+  {
+   "name": "crusher",
+   "label": "Crusher",
+   "category": "solids",
+   "tag_prefix": "CR-",
+   "standard": "ISO 10628-2",
+   "file": "solids/crusher.svg",
+   "ports": {
+    "feed": [
+     50,
+     16
+    ],
+    "product": [
+     50,
+     88
+    ]
+   }
+  },
+  {
+   "name": "crusher_jaw",
+   "label": "Jaw crusher",
+   "category": "solids",
+   "tag_prefix": "CR-",
+   "standard": null,
+   "file": "solids/crusher_jaw.svg",
+   "ports": {
+    "feed": [
+     50,
+     16
+    ],
+    "product": [
+     50,
+     88
+    ]
+   }
+  },
+  {
+   "name": "crusher_roller",
+   "label": "Roller crusher / mill",
+   "category": "solids",
+   "tag_prefix": "CR-",
+   "standard": null,
+   "file": "solids/crusher_roller.svg",
+   "ports": {
+    "feed": [
+     50,
+     8
+    ],
+    "product": [
+     50,
+     76
+    ]
+   }
+  },
+  {
+   "name": "mill_ball",
+   "label": "Ball mill",
+   "category": "solids",
+   "tag_prefix": "ML-",
+   "standard": null,
+   "file": "solids/mill_ball.svg",
+   "ports": {
+    "feed": [
+     14,
+     50
+    ],
+    "product": [
+     86,
+     50
+    ]
+   }
+  },
+  {
+   "name": "conveyor_belt",
+   "label": "Belt conveyor",
+   "category": "solids",
+   "tag_prefix": "CV-",
+   "standard": null,
+   "file": "solids/conveyor_belt.svg",
+   "ports": {
+    "feed": [
+     18,
+     42
+    ],
+    "discharge": [
+     90,
+     50
+    ]
+   }
+  },
+  {
+   "name": "conveyor_screw",
+   "label": "Screw conveyor",
+   "category": "solids",
+   "tag_prefix": "CV-",
+   "standard": null,
+   "file": "solids/conveyor_screw.svg",
+   "ports": {
+    "feed": [
+     16,
+     38
+    ],
+    "discharge": [
+     84,
+     62
+    ]
+   }
+  },
+  {
+   "name": "bucket_elevator",
+   "label": "Bucket elevator",
+   "category": "solids",
+   "tag_prefix": "BE-",
+   "standard": null,
+   "file": "solids/bucket_elevator.svg",
+   "ports": {
+    "feed": [
+     32,
+     80
+    ],
+    "discharge": [
+     68,
+     14
+    ]
+   }
+  },
+  {
+   "name": "rotary_valve",
+   "label": "Rotary valve / airlock",
+   "category": "solids",
+   "tag_prefix": "RV-",
+   "standard": null,
+   "file": "solids/rotary_valve.svg",
+   "ports": {
+    "inlet": [
+     50,
+     20
+    ],
+    "outlet": [
+     50,
+     80
+    ]
+   }
+  },
+  {
+   "name": "valve_gate",
+   "label": "Gate valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": "ISO 10628-2",
+   "file": "valves/valve_gate.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "valve_globe",
+   "label": "Globe valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "valves/valve_globe.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "valve_ball",
+   "label": "Ball valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "valves/valve_ball.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "valve_butterfly",
+   "label": "Butterfly valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "valves/valve_butterfly.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "valve_plug",
+   "label": "Plug valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "valves/valve_plug.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "valve_needle",
+   "label": "Needle valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "valves/valve_needle.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "valve_check",
+   "label": "Check valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": "ISO 10628-2",
+   "file": "valves/valve_check.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "valve_diaphragm",
+   "label": "Diaphragm valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "valves/valve_diaphragm.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "valve_pinch",
+   "label": "Pinch valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "valves/valve_pinch.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "valve_angle",
+   "label": "Angle valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "valves/valve_angle.svg",
+   "ports": {
+    "inlet": [
+     4,
+     56
+    ],
+    "outlet": [
+     56,
+     96
+    ]
+   }
+  },
+  {
+   "name": "valve_three_way",
+   "label": "Three-way valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "valves/valve_three_way.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet_a": [
+     96,
+     50
+    ],
+    "outlet_b": [
+     50,
+     96
+    ]
+   }
+  },
+  {
+   "name": "valve_control",
+   "label": "Control valve (diaphragm actuator)",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": "ISA-5.1",
+   "file": "valves/valve_control.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ],
+    "actuator": [
+     50,
+     14
+    ]
+   }
+  },
+  {
+   "name": "valve_motor",
+   "label": "Motor-operated valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "valves/valve_motor.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ],
+    "actuator": [
+     50,
+     12
+    ]
+   }
+  },
+  {
+   "name": "valve_solenoid",
+   "label": "Solenoid valve",
+   "category": "valves",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "valves/valve_solenoid.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ],
+    "actuator": [
+     50,
+     14
+    ]
+   }
+  },
+  {
+   "name": "valve_relief",
+   "label": "Pressure relief / safety valve",
+   "category": "valves",
+   "tag_prefix": "PSV-",
+   "standard": "ISO 10628-2",
+   "file": "valves/valve_relief.svg",
+   "ports": {
+    "inlet": [
+     50,
+     96
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "rupture_disk",
+   "label": "Rupture disk",
+   "category": "valves",
+   "tag_prefix": "PSE-",
+   "standard": null,
+   "file": "valves/rupture_disk.svg",
+   "ports": {
+    "inlet": [
+     50,
+     96
+    ],
+    "outlet": [
+     50,
+     6
+    ]
+   }
+  },
+  {
+   "name": "regulator_back_pressure",
+   "label": "Back-pressure regulator",
+   "category": "valves",
+   "tag_prefix": "PCV-",
+   "standard": null,
+   "file": "valves/regulator_back_pressure.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "reducer",
+   "label": "Reducer",
+   "category": "piping",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "piping/reducer.svg",
+   "ports": {
+    "large": [
+     4,
+     50
+    ],
+    "small": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "orifice",
+   "label": "Restriction orifice",
+   "category": "piping",
+   "tag_prefix": "RO-",
+   "standard": null,
+   "file": "piping/orifice.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "steam_trap",
+   "label": "Steam trap",
+   "category": "piping",
+   "tag_prefix": "ST-",
+   "standard": null,
+   "file": "piping/steam_trap.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "flame_arrester",
+   "label": "Flame arrester",
+   "category": "piping",
+   "tag_prefix": "FA-",
+   "standard": null,
+   "file": "piping/flame_arrester.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "silencer",
+   "label": "Silencer",
+   "category": "piping",
+   "tag_prefix": "SL-",
+   "standard": null,
+   "file": "piping/silencer.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "sight_glass",
+   "label": "Sight glass",
+   "category": "piping",
+   "tag_prefix": "SG-",
+   "standard": null,
+   "file": "piping/sight_glass.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "spectacle_blind",
+   "label": "Spectacle blind",
+   "category": "piping",
+   "tag_prefix": "-",
+   "standard": null,
+   "file": "piping/spectacle_blind.svg",
+   "ports": {
+    "inlet": [
+     4,
+     50
+    ],
+    "outlet": [
+     96,
+     50
+    ]
+   }
+  },
+  {
+   "name": "vent_stack",
+   "label": "Vent / stack",
+   "category": "piping",
+   "tag_prefix": "STK-",
+   "standard": null,
+   "file": "piping/vent_stack.svg",
+   "ports": {
+    "inlet": [
+     50,
+     96
+    ]
+   }
+  },
+  {
+   "name": "flare",
+   "label": "Flare stack",
+   "category": "piping",
+   "tag_prefix": "FL-",
+   "standard": null,
+   "file": "piping/flare.svg",
+   "ports": {
+    "inlet": [
+     50,
+     96
+    ]
+   }
+  }
+ ]
+}

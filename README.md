@@ -1,0 +1,104 @@
+# Claude PFD Generator
+
+**Describe a process in plain English. Get a professional process flow diagram.**
+
+A [Claude skill](https://code.claude.com/docs/en/skills) that turns a process description into an editable PFD in the style of textbook and EPC-contractor flowsheets: equipment labelled with tag, name and duty, numbered streams, a mass-balanced stream table and an ISO 7200 title block. Output as SVG, vector PDF and PNG.
+
+![Toluene hydrodealkylation PFD](skills/pfd-generator/examples/hda-unit-pfd.png)
+
+*Toluene hydrodealkylation (HDA) to benzene: feed/effluent exchanger, fired heater, adiabatic reactor, flash drum, recycle compressor with purge, benzene column and toluene recycle. The stream table is computed from a stated basis and the mass balance closes around every unit. [SVG](skills/pfd-generator/examples/hda-unit-pfd.svg) · [PDF](skills/pfd-generator/examples/hda-unit-pfd.pdf) · [Script](skills/pfd-generator/examples/build_hda_pfd.py)*
+
+![MEA CO2 capture PFD](skills/pfd-generator/examples/co2-capture-unit-pfd.png)
+
+*MEA post-combustion CO₂ capture unit. [SVG](skills/pfd-generator/examples/co2-capture-unit-pfd.svg) · [PDF](skills/pfd-generator/examples/co2-capture-unit-pfd.pdf) · [Script](skills/pfd-generator/examples/build_co2_capture_pfd.py)*
+
+## Features
+
+- Every equipment item labelled on the drawing with tag, name and duty
+- Numbered stream diamonds and a stream table (T, P, vapour fraction, flows) with mass-balance checks
+- Clear stream colours: process, gas, main feeds and products, steam, cooling water
+- Signature line style: rounded elbows and notched dart arrowheads
+- ISO 10628-1 line widths and ISO 10628-2 equipment shapes
+- ISO 7200 title block with your company logo, revision table, created/approved by, sheet number
+- 117-icon equipment library with named connection ports
+- Main control loops (ISA-5.1) when you ask for them
+- Export to editable SVG, vector PDF (A4 to A0) and high-resolution PNG
+
+## Icon library
+
+117 equipment and piping icons in 8 categories, each a standalone SVG with named connection ports, indexed in [`symbols/symbols.json`](skills/pfd-generator/symbols/symbols.json):
+
+![PFD icon library](skills/pfd-generator/symbols/catalogue.png)
+
+## What you get
+
+- An editable SVG. Every label is real text, so you can change it in a browser, PowerPoint, Visio, Inkscape or Illustrator.
+- A vector PDF on A3 (or A4 to A0) and a high-resolution PNG.
+- The Python script that generated the drawing, so Claude can revise it when you ask for a change.
+- The engineering assumptions Claude made, and any design concerns it noticed while drawing.
+
+## Install
+
+### Claude.ai or the Claude desktop app (no terminal)
+
+1. Download **`pfd-generator.zip`** from this repository's [Releases](https://github.com/alirezabanisharif/claude-pfd-generator/releases) page. Leave it zipped.
+2. In **Settings → Capabilities**, turn on **Skills** and **Code execution and file creation**.
+3. Go to **Customize → Skills**, select **+ → Create skill**, upload the ZIP, and turn it on.
+
+### Claude Code
+
+Copy `skills/pfd-generator` into `~/.claude/skills/` (or into `<project>/.claude/skills/` for a single project), then restart Claude Code.
+
+Or install it as a plugin:
+
+```text
+/plugin marketplace add alirezabanisharif/claude-pfd-generator
+/plugin install pfd-generator@claude-pfd-generator
+```
+
+## Draw your first PFD
+
+Type a process description into Claude, for example:
+
+> Draw a PFD of an MEA CO₂ capture unit: flue gas blower, packed absorber, lean/rich cross exchanger, stripper with condenser, reflux drum and reboiler. Include a stream table.
+
+> Draw a PFD of a toluene hydrodealkylation unit with feed/effluent exchanger, fired heater, reactor, flash drum, recycle compressor and benzene column. Include a stream table.
+
+Claude may ask two or three questions first. It then lays out the sheet, draws it, renders it, checks it against a QA list, fixes what it finds and delivers the SVG with its script. To change something, say so in the same conversation ("move the reboiler to the right", "add a water wash section").
+
+## Add your company logo
+
+Every PFD title block has a logo cell. Until you provide one, it shows a fictional **ACME PROCESS · SAMPLE LOGO** placeholder. To use your own, attach your logo to the chat (PNG or SVG, ideally with a transparent background) and say *"put this logo in the title block"*. The logo is embedded inside the SVG, so the file stays self-contained. You must supply the logo yourself; the skill never downloads or recreates a company's logo.
+
+## How it works
+
+The skill gives Claude a drawing workflow, engineering conventions and reusable SVG components:
+
+- `scripts/pfd_lib.py`: PFD symbols, equipment labels, streams, flags, stream table and title block
+- `scripts/pid_lib.py`: P&ID primitives (instrument balloons, control valves, signal lines)
+- `references/pfd-style.md`: PFD layout conventions and QA checklist
+- `references/layout-rules.md` and `references/isa-conventions.md`: collision geometry and ISA-5.1 rules
+
+Claude plans the coordinates, generates the drawing with Python, renders it, inspects it for overlaps, crossings, wrong elevations and unbalanced stream tables, and repeats until it passes. If it cannot render, it must say the drawing was not visually checked.
+
+## Repository layout
+
+```text
+.claude-plugin/marketplace.json     Claude Code plugin listing
+skills/pfd-generator/
+  SKILL.md                          Drawing workflow
+  references/                       PFD style, layout rules, ISA conventions
+  scripts/                          pfd_lib.py, pid_lib.py, requirements.txt
+  examples/                         Example sheets and the scripts that drew them
+```
+
+## Limits
+
+The output is a conceptual PFD. It is not an issued-for-design document, does not size equipment or relief devices, and does not replace a process simulation or a HAZOP. Stream tables in examples are illustrative. A qualified engineer must review every drawing before relying on it.
+
+## Credits & license
+
+- Original skill and P&ID workflow: **Scott Duncan** ([LinkedIn](https://www.linkedin.com/in/scottduncanai/) · [scottduncanai.com](https://scottduncanai.com/))
+- PFD edition (pfd_lib, style guide, examples): **Alireza**
+
+[MIT](LICENSE). The license covers the skill text and code. It does not make generated drawings correct or replace engineering judgment.
