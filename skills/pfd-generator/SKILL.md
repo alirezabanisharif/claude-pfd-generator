@@ -32,26 +32,23 @@ A process description almost always underspecifies the drawing. Before drawing, 
 
 Ask at most 2–3 questions, and only for things that change the drawing. For anything minor, make a defensible engineering assumption and state it in the response afterward. Do not stall the drawing over detail that can be noted as an assumption.
 
-#### 2. Plan the layout on paper before writing any SVG
+#### 2. Place the symbols (not the lines)
 
-Write out the coordinate plan first. This step is what prevents rework.
+Lay the equipment out left to right in process order on a coarse grid: at least 80 px between neighbouring symbols, about 120 px where several lines must pass between them. Do **not** plan line coordinates: `route()` finds every path (step 3). Only the symbol positions are yours to choose.
 
-- Choose a canvas. Default `1400 × 940`, landscape, with a hairline border inset 20.
-- Place the main vessel/equipment roughly centered, e.g. `x 560–800, y 300–640`.
-- Assign each horizontal run its own **elevation band** (a y value), and each vertical run its own **corridor** (an x value). Two lines sharing a band or corridor is how crossings happen.
-- List every label with its anchor point and estimated width, and check it against the bounding box of every nearby symbol. Estimate text width as `0.55 × font_size × character_count` for regular and `0.6 ×` for bold. This is approximate — the render check in step 4 is the real verification.
+- Canvas: about 1450 x 1360 for one column, 1900-2350 x 1320-1400 for a full unit. Keep the bottom ~400 px for the stream table, notes, legend and title block.
+- Feeds enter on the left edge, products leave on the right edge (put their end points within 90 px of the edge: the router then arrives horizontally and keeps the end label clear).
 
 **Rule of elevation.** Lay out by physics first, then aesthetics:
 - Gravity drains and bottoms products leave the bottom head.
 - A submerged coil or sparger enters *below* normal liquid level.
 - A free-fall or splash-fill inlet enters *above* level, usually through a top nozzle.
 - Vents, relief, and vapor lines leave the top.
-- Nozzles land on flat wall sections, never on a corner radius.
-- If two supply lines both come from the left, put the one that connects lower on the vessel at a lower elevation the whole way. That alone removes most crossings.
+- Reflux drums sit above the reflux pump; reboilers sit beside or below the column bottom.
 
 #### 2b. Choose the sheet type
 
-- **PFD** (default when the user says PFD, flowsheet, process flow, or gives a whole process): use `scripts/pfd_lib.py` and follow `references/pfd-style.md`. The sheet carries a title top-left, colour-filled equipment each labelled on the symbol with tag, name and duty, numbered stream diamonds, a stream table that closes its mass balance, notes, legend and a title block. Start from `examples/build_co2_capture_pfd.py` as the template: copy it and replace the equipment, routing and table.
+- **PFD** (default when the user says PFD, flowsheet, process flow, or gives a whole process): use `scripts/pfd_lib.py` and follow `references/pfd-style.md`. The sheet carries a title top-left, colour-filled equipment each labelled on the symbol with tag, name and duty, numbered stream diamonds, a stream table that closes its mass balance, notes, legend and a title block. Start from `examples/build_ethanol_column_pfd.py` as the template (automatic routing); `examples/build_hda_pfd.py` shows a computed stream table for a full unit.
 - **Colours:** house style: steel-blue process lines, green-teal gas, slightly stronger blue/green only for battery-limit feeds and products (`FEED_LIQ`/`FEED_GAS`), all other process streams uniform, brick-red steam and sky-blue cooling water slightly thinner than process lines. If the user asks for standard pipe colours, use the DIN 2403 palette (`DIN2403` in `pfd_lib`, see `references/pfd-style.md` §4b). Line widths always follow ISO 10628-1 with one rule: every process stream thick (`W_MAIN`); utilities, chemical dosing and make-up water thin. Acid/alkali dosing lines always use DIN 2403 orange/violet; cooling water is blue (supply/return to the battery limit).
 - **Icon library:** `symbols/symbols.json` holds 117 icons (vessels, heat transfer, rotating, separation, solids, mixing, valves, piping) with named ports; place any of them with `d.place_symbol(name, x, y, size, tag=, label=, duty=)` and route streams from the returned ports. Read `symbols/symbols.json` to find the right name.
 - **Symbols:** pick every equipment symbol from `references/symbol-catalogue.md` (categories as in the common P&ID/PFD legends, shapes per ISO 10628-2). Missing equipment is drawn with the conventional legend shape in the house style and added to the library.
@@ -62,72 +59,34 @@ Write out the coordinate plan first. This step is what prevents rework.
 
 #### 3. Generate the SVG from a parametric script
 
-Write a Python script that emits the SVG. Never hand-type raw SVG for a full drawing.
+Write a Python script that emits the SVG. Never hand-type raw SVG, and never hand-type line coordinates for a PFD. Start from `examples/build_ethanol_column_pfd.py` (shortest, fully automatic) and keep this order, because each step sees what the earlier ones drew:
 
-Every drawing goes through at least three revisions. A script with named coordinates makes "shift the steam header down 40" a one-line change; hand-typed SVG makes it a rewrite.
+1. **Symbols**: `column`, `vessel_v`, `drum_h`, `reactor`, `tank`, `hx`, `shell_tube`, `kettle`, `air_cooler`, `fired_heater`, `pump`, `compressor`, `fan`, `turbine`, `scrubber`, `cyclone`, `filter`, `place_symbol`... Each registers its footprint and returns its nozzles (plus `box`). Always connect to the returned nozzles, never to a bounding-box edge: e.g. `fired_heater()["inlet"/"outlet"]` sit on the straight walls (the hood slopes), `kettle()["channel"]` is the steam side.
+   **Orientation decides most crossings.** Point every symbol's outlet toward where its line goes: `facing="left"` on a pump whose discharge goes left (a reflux pump right of its column), `flow="left"` on compressors, and `mirror=True` on any other symbol (kettle, fired heater, cyclone, ejector...). Mirroring moves the nozzles with the drawing.
+2. **Battery-limit labels**: `end_label()` for every feed and product, so lines are routed around them.
+3. **Streams**: `path = d.route(nozzle_a, nozzle_b, color=...)`. For a line that simply leaves the sheet near its nozzle (drain, condensate, vent, purge) use `path = d.leave(nozzle, length, "Label", "sub-label")`: a straight run in the nozzle's own direction with the end label placed for you. The router draws an orthogonal line with few bends, 14 px clear of every symbol, off the text and not on top of earlier lines. It infers the exit/entry side from the nozzle; override with `start="up"`/`end="left"` if needed, or force a corridor with `via=[(x, y)]`. Use `main=False` for utilities. `stream()` with a hand-typed path still works for special cases.
+4. **Flags**: `d.flag_on(path, n, color)` puts the stream number on the longest free straight run of that path.
+5. **Tags**: `d.tag_auto(symbol, "E-101", "Condenser", "2.1 MW", prefer=("left", "above"))` places tag, name and duty in the first free spot around the symbol.
+6. **Sheet blocks**: `stream_table`, `notes`, `legend`, `title_block`, then `d.save(path, formats=("png", "pdf"))`.
 
-Emit in this order: vessel bodies and fills, external pipes, vessel internals (coils, dip pipes), equipment details, then balloons and valves last with white fill. Internals drawn before the vessel fill get painted over; balloons drawn before pipes get a line through the tag.
+Compute the stream table from a stated basis and `assert` the mass balance around every unit (see `examples/build_hda_pfd.py`).
 
-For PFDs, `scripts/pfd_lib.py` provides `column`, `vessel_v`, `drum_h`, `reactor`, `tank`, `hx`, `shell_tube`, `air_cooler`, `fired_heater`, `pump`, `compressor`, `fan`, `turbine`, `scrubber`, `cyclone`, `filter`, `valve`, `stream`, `utility`, `junction`, `flag`, `end_label`, `instrument`, `signal`, `lead`, `cvalve`, `line_label`, `sheet_title`, `stream_table`, `legend`, `notes`, `title_block`. Every symbol returns its connection points; route from those.
+For P&IDs, `scripts/pid_lib.py` provides `bubble`, `cvalve`, `pipe`, `sig`, `vessel`, `agitator`, `steam_trap`, `line_jump`, `legend`, `txt`. Read that file and `references/isa-conventions.md` before writing the script.
 
-For P&IDs, `scripts/pid_lib.py` provides the primitives: `bubble`, `cvalve`, `pipe`, `sig`, `vessel`, `agitator`, `steam_trap`, `line_jump`, `legend`, `txt`. Read that file before writing the script and use it rather than reinventing symbols. Read `references/isa-conventions.md` for symbol and tag rules, and `references/layout-rules.md` for the collision geometry.
+#### 4. Check in code, then look once
 
-#### 4. Render, look at it, and fix — then repeat
+`d.save()` runs `d.check()` and prints every drafting defect it finds: a line through a symbol, the table or the title block; text on a line, on a symbol or on other text; a flag that is not on its line or sits on a label; sheet blocks overlapping or running off the sheet. **Fix every reported issue and re-run until it prints `QA check: 0 issue(s)`.** It also lists line crossings: not errors, but reduce them by turning a symbol (`facing`, `flow`, `mirror=True`) or moving it. A recycle loop often needs exactly one crossing; trying two or three positions in a loop shows quickly whether a crossing is avoidable. Each run takes about a second and needs no image. Typical fixes: move a symbol 40-80 px, give `route()` a `start`/`end` side or a `via` point, enlarge the canvas so the table clears the title block.
 
-**This step is mandatory and is the difference between a passable drawing and a professional one.** Do not deliver a P&ID you have not looked at.
+Then render once and look once, for what code cannot judge: does each line leave and enter on the physically right side, does the sheet read left to right, is anything misleading. If `rsvg-convert` is on the PATH, `d.save(..., formats=("png",))` renders with arrowheads and gradients; use `export_png(svg, scale=1)` for a quick preview; the default 2x is the delivered file (3x takes about 3 times longer for little visible gain). PNG and PDF are exported in parallel. Otherwise install `cairosvg` (see `scripts/requirements.txt`); if it will not install (often on Windows), render with `svglib` + `pymupdf`, which draws everything except arrowheads: a missing arrowhead in that preview is not a defect, and say in the response that arrowheads were checked from the source.
 
-If `rsvg-convert` is on the PATH, use it first: it draws gradients and arrowheads and needs no Python packages (`rsvg-convert -w 2400 -o preview.png out.svg`; `pfd_lib.render()` does this automatically). Otherwise this step needs `cairosvg` and `pillow` (see `scripts/requirements.txt`). Install them once before the first render rather than discovering the gap mid-loop.
-
-```bash
-pip install -r scripts/requirements.txt -q   # add --break-system-packages on a managed Python
-python3 build_pid.py
-python3 -c "import cairosvg; cairosvg.svg2png(url='out.svg', write_to='preview.png', output_width=1680)"
-```
-
-**If `cairosvg` will not install, do not skip this step and do not pretend the drawing was checked.** `cairosvg` needs native Cairo/GTK libraries that pip does not supply on Windows, so this fails routinely there. Fall back to a pure-Python renderer, which needs no native libraries:
-
-```bash
-pip install -q svglib pymupdf
-```
-
-```python
-from svglib.svglib import svg2rlg
-from reportlab.graphics import renderPDF
-import pymupdf
-renderPDF.drawToFile(svg2rlg('out.svg'), '_tmp.pdf')
-pymupdf.open('_tmp.pdf')[0].get_pixmap(dpi=120).save('preview.png')
-```
-
-**The fallback does not draw arrowheads.** Arrowheads are SVG `<marker>` elements, and neither `svglib` nor `pymupdf` supports markers — they render dashes, fonts, colors, and geometry faithfully, but every arrowhead silently disappears. So when you are on the fallback:
-
-- Use the preview for what it is good at: collisions, overlaps, hidden text, elevations, crossed lines.
-- **A missing arrowhead in a fallback preview is a rendering artifact, not a defect.** Do not "fix" it. Chasing it will make you add duplicate arrows to a drawing that was already correct.
-- Verify directionality from the SVG source instead, which is more reliable than reading it off an image anyway: every `sig()` call and every `pipe(..., arrow=True)` should emit a `marker-end`. Count them and check each control loop leg has one.
-- Say in your final response that the preview was rendered without arrowheads and that directionality was confirmed from the source.
-
-If neither renderer is available, deliver the SVG and state plainly that you could not view it and it has not been visually checked. An unchecked drawing presented as a checked one is the worst outcome this skill can produce.
-
-Then open `preview.png` as an image (the Read tool in Claude Code, the `view` tool on claude.ai) and inspect it as an engineer would. Also crop and zoom the dense areas (control clusters, the vessel interior, instrument stacks) at 3200 px wide — collisions of a few pixels are invisible at full-sheet scale:
-
-```python
-from PIL import Image
-im = Image.open('z.png'); sx = 3200/1400
-im.crop((int(x0*sx), int(y0*sx), int(x1*sx), int(y1*sx))).save('zoom.png')
-```
-
-Run the checklist in `references/layout-rules.md` against what you see. Fix and re-render until it passes. Expect 2–4 rounds. Common defects caught only by looking:
-- A symbol drawn from bad coordinates (two triangles merging into one blob)
-- A label overlapping the first balloon on its line
-- An arrowhead landing on the wrong side of a symbol
-- Two collinear signal segments reading as one continuous line
-- A label that fits at font 11 but collides after the user bumps it to 13
+If no renderer is available, deliver the SVG with the `check()` result and say plainly that it was not visually inspected.
 
 #### 5. Deliver
 
 Deliver the sheet in three formats unless the user asks otherwise:
 - **SVG**: the editable master (real text, real vectors).
 - **PDF**: vector, fitted to a landscape paper sheet, fonts embedded: `export_pdf(svg, paper="A3")` (A4 to A0, letter, tabloid).
-- **PNG**: image for slides and posts: `export_png(svg, dpi=300, paper="A3")` for print quality, or the default 3x canvas width.
+- **PNG**: image for slides and posts: `export_png(svg, dpi=300, paper="A3")` for print quality, or the default 2x canvas width.
 
 `d.save(path, formats=("png", "pdf"))` does all three in one call; from a shell, `python3 scripts/pfd_lib.py sheet.svg --png --pdf --paper A3 --dpi 300`.
 

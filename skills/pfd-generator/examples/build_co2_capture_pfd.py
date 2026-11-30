@@ -9,10 +9,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
-from pfd_lib import (PFD, PROC, STEAM, CW, GAS, DIN2403, FEED_LIQ, FEED_GAS,  # noqa: E402
+from pfd_lib import (PFD, PROC, STEAM, CW, GAS, FEED_LIQ, FEED_GAS,  # noqa: E402
                      RECYCLE, RECYCLE_GAS, readable, render, export)
 
-# House style: battery-limit feeds/products deep, internal streams lighter
 # house style: battery-limit feeds/products strong, circulating loops light
 C = {"amine": PROC, "gas": FEED_GAS, "feedgas": FEED_GAS, "ovgas": GAS,
      "overhead": PROC, "water": PROC, "lean": RECYCLE, "makeup": FEED_LIQ,
@@ -110,7 +109,7 @@ d.utility(f"M {e104['bottom'][0]},{e104['bottom'][1]} L {e104['bottom'][0]},676"
 d.util_label(e104["bottom"][0], 690, "cond", C["cond"])
 
 # ---------------------------------------------------------------- stream flags
-for x, y, n in [(90, 600, 1) if False else (250, 600, 1), (ax, 152, 2),
+for x, y, n in [(250, 600, 1), (ax, 152, 2),
                 (430, 320, 3), (420, 700, 4), (dx, 600, 5), (880, 520, 6),
                 (1096, 180, 7), (inx2, 236, 8), (1150, 300, 9), (1460, 250, 10),
                 (975, 700, 11), (d2x, 640, 12), (ox, 452, 13), (600, 340, 14),

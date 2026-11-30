@@ -34,6 +34,8 @@ Draw order: equipment bodies -> streams -> stream flags -> labels.
 Flags are white-filled and must be drawn after the line they sit on.
 """
 
+import os
+
 FONT = "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif"
 
 # --- palette -----------------------------------------------------------------
@@ -142,16 +144,16 @@ class PFD:
 
     def __init__(self, w=1600, h=1060, border=True):
         self.w, self.h = w, h
+        # QA registry: every symbol, line, text and flag is recorded so that
+        # route() can avoid equipment and check() can find collisions in code
+        self.obstacles = []    # {"box": (x0, y0, x1, y1), "name", "kind": eq|furn}
+        self.wires = []        # {"pts": [(x, y), ...], "id"}
+        self.texts = []        # {"box", "s", "internal"}
+        self.flags = []        # {"x", "y", "n"}
+        self._depth = 0        # > 0 while inside a symbol / furniture method
         self.o = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
             f'viewBox="0 0 {w} {h}" font-family="{FONT}">', '<defs>']
-        for name, col in (("aProc", PROC), ("aSteam", STEAM), ("aCw", CW),
-                          ("aGas", GAS), ("aSub", SUB)):
-            self.o.append(
-                f'<marker id="{name}" viewBox="0 0 10 10" refX="9" refY="5" '
-                f'markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" '
-                f'orient="auto-start-reverse">'
-                f'<path d="M 0,0 L 10,5 L 0,10 z" fill="{col}"/></marker>')
         for key, (edge, hi) in FILLS.items():
             # horizontal shading for upright cylinders, vertical for horizontal ones
             self.o.append(
@@ -169,15 +171,8 @@ class PFD:
                 f'<stop offset="0" stop-color="{hi}"/>'
                 f'<stop offset="1" stop-color="{edge}"/></radialGradient>')
         self.o.append(
-            '<pattern id="packing" width="9" height="9" patternUnits="userSpaceOnUse">'
-            f'<path d="M 0,0 L 9,9 M 9,0 L 0,9" stroke="{EQ}" stroke-width="0.6" '
-            'stroke-opacity="0.45"/></pattern>')
-        self.o.append(
             '<pattern id="catalyst" width="8" height="8" patternUnits="userSpaceOnUse">'
             f'<circle cx="4" cy="4" r="1.6" fill="{EQ}" fill-opacity="0.3"/></pattern>')
-        self.o.append('<filter id="shadow" x="-10%" y="-10%" width="130%" height="130%">'
-                      '<feDropShadow dx="1.5" dy="2" stdDeviation="1.6" '
-                      'flood-color="#1b2a41" flood-opacity="0.18"/></filter>')
         self.o.append('</defs>')
         self.o.append(f'<rect width="{w}" height="{h}" fill="#ffffff"/>')
         if border:
@@ -193,6 +188,11 @@ class PFD:
         extra = f' letter-spacing="{ls}"' if ls else ""
         if italic:
             extra += ' font-style="italic"'
+        tw = text_width(s, size, bold=str(weight) in ("bold", "600", "700"))
+        tw += ls * len(str(s))
+        x0 = x - (tw if anchor == "end" else tw / 2 if anchor == "middle" else 0)
+        self.texts.append({"box": (x0, y - 0.74 * size, x0 + tw, y + 0.22 * size),
+                           "s": str(s), "internal": self._depth > 0})
         self.add(f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" '
                  f'fill="{fill}" text-anchor="{anchor}"{extra}>{esc(s)}</text>')
 
@@ -213,7 +213,7 @@ class PFD:
             self.txt(x, y + 21, subtitle, size=11, fill=SUB)
 
     # ================================================================ lines
-    _mk = {PROC: "aProc", STEAM: "aSteam", CW: "aCw", GAS: "aGas", SUB: "aSub"}
+    _mk = {}
 
     # ---- line signature: rounded elbows + notched "dart" arrowheads ---------
     ELBOW = 8          # corner radius of every bend in a stream (px)
@@ -289,6 +289,9 @@ class PFD:
         path = self._styled_path(d, trim_end=0.7 * size if arrow else 0.0)
         self.add(f'<path d="{path}" fill="none" stroke="{color}" stroke-width="{width}" '
                  f'stroke-linejoin="round" stroke-linecap="butt"{da}{m}/>')
+        pts = self._pts(d)
+        if pts and len(pts) > 1 and self._depth == 0:
+            self.wires.append({"pts": pts, "id": len(self.wires) + 1})
 
     def utility(self, d, color=CW, arrow=True):
         self.stream(d, color=color, arrow=arrow, main=False)
@@ -389,8 +392,12 @@ class PFD:
         s = 11 if len(str(n)) < 3 else 13
         self.add(f'<path d="M {x},{y-s} L {x+s},{y} L {x},{y+s} L {x-s},{y} Z" '
                  f'fill="#ffffff" stroke="{color}" stroke-width="1.3"/>')
+        self._depth += 1                    # the number belongs to the flag
         self.txt(x, y + 3.3, n, size=9.5, weight="bold", anchor="middle",
                  fill=readable(color))
+        self._depth -= 1
+        if self._depth == 0:
+            self.flags.append({"x": x, "y": y, "n": n, "s": s})
 
     def end_label(self, x, y, text, anchor="start", color=INK, sub=None):
         """Battery-limit label at the end of an arrow."""
@@ -709,7 +716,10 @@ class PFD:
                  f'{y+h-6-h_flame*0.7} {cx},{y+h-6-h_flame} C {cx+3},{y+h-6-h_flame*0.7} '
                  f'{cx+10},{y+h-6-h_flame*0.45} {cx},{y+h-6} Z" fill="#e8783c" '
                  f'fill-opacity="0.85"/>')
-        return {"left": x, "right": x + w, "stack": (cx, y)}
+        # 'inlet' / 'outlet' sit on the straight walls of the radiant box; the
+        # upper sides slope (convection hood), so a nozzle there would float
+        return {"left": x, "right": x + w, "stack": (cx, y),
+                "inlet": (x, y + h * 0.78), "outlet": (x + w, y + h * 0.5)}
 
     def scrubber(self, x, y, w, h, level, bed=(0.28, 0.66), spray=0.22,
                  demister=0.1, fill="column"):
@@ -760,7 +770,7 @@ class PFD:
     def kettle(self, x, y, w=150, h=60, level=True, fill="hx"):
         """Kettle reboiler (legend 'Kettle Heat Exchanger'): tube-bundle channel
         on the left, enlarged shell with vapour space on the right.
-        Returns: 'left' (tube side in/out), 'vapour' (top), 'liquid_in'
+        Returns: 'channel' (= 'left', tube side in/out), 'vapour' (top), 'liquid_in'
         (bottom, under the bundle), 'overflow' (bottom right)."""
         cy = y + h / 2
         rs, rb = h * 0.3, h * 0.5
@@ -784,7 +794,7 @@ class PFD:
         self.add(f'<path d="M {x+w*0.72},{cy-rs*0.45} A {rs*0.45} {rs*0.45} 0 0 1 '
                  f'{x+w*0.72},{cy+rs*0.45}" fill="none" stroke="{EQ}" stroke-width="1"/>')
         self.add(f'<path d="{d}" fill="none" stroke="{EQ}" stroke-width="{SW}"/>')
-        return {"left": (x, cy), "vapour": (x + w * 0.62, cy - rb),
+        return {"left": (x, cy), "channel": (x, cy), "vapour": (x + w * 0.62, cy - rb),
                 "liquid_in": (x + w * 0.55, cy + rb), "overflow": (x + w * 0.85, cy + rb)}
 
     def plate_hx(self, cx, cy, w=36, h=58, fill="hx"):
@@ -1106,15 +1116,563 @@ class PFD:
             field(x0 + w0 * f, r2 + 4, lab, val)
         return ty - 32                       # top of the title-block area
 
+    def _mirror(self, start, c2, res):
+        """Mirror everything a symbol method just drew about x = c2 / 2 and
+        mirror its nozzles to match. Text inside the symbol is moved, not
+        flipped, so it stays readable."""
+        import re
+        body, texts = [], []
+        for el in self.o[start:]:
+            if el.startswith("<text"):
+                xm = re.search(r' x="([-0-9.]+)"', el)
+                el = el.replace(xm.group(0), f' x="{c2 - float(xm.group(1)):.2f}"', 1)
+                el = el.replace('text-anchor="start"', 'text-anchor="@E"') \
+                       .replace('text-anchor="end"', 'text-anchor="start"') \
+                       .replace('text-anchor="@E"', 'text-anchor="end"')
+                texts.append(el)
+            else:
+                body.append(el)
+        self.o[start:] = ([f'<g transform="translate({c2:.2f},0) scale(-1,1)">'] + body +
+                          ['</g>'] + texts)
+
+        def mx(v):
+            if callable(v):
+                return lambda f, v=v: mx(v(f))
+            if isinstance(v, tuple) and len(v) == 2:
+                return (round(c2 - v[0], 2), v[1])
+            return v
+        out = {}
+        for k, v in res.items():
+            key = {"left": "right", "right": "left"}.get(k, k)
+            if k in ("left", "right", "cx") and isinstance(v, (int, float)):
+                out[key] = round(c2 - v, 2)
+            else:
+                out[key] = mx(v)
+        return out
+
+    # ================================================================ auto routing
+    ROUTE_MARGIN = 14      # px kept clear between a routed line and any symbol
+    BEND_COST = 60         # one bend "costs" as much as 60 px of extra pipe
+    _DIR = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
+    _OPP = {"up": "down", "down": "up", "left": "right", "right": "left"}
+
+    def _owner(self, p, tol=2.0):
+        """(symbol, side) when point p sits on a symbol's outline, else (None, None).
+        side is the outward direction of the nozzle: up / down / left / right."""
+        best = None
+        for o in self.obstacles:
+            if o["kind"] != "eq":
+                continue
+            x0, y0, x1, y1 = o["box"]
+            if not (x0 - tol <= p[0] <= x1 + tol and y0 - tol <= p[1] <= y1 + tol):
+                continue
+            for side, dist in (("left", abs(p[0] - x0)), ("right", abs(p[0] - x1)),
+                               ("up", abs(p[1] - y0)), ("down", abs(p[1] - y1))):
+                if best is None or dist < best[2]:
+                    best = (o, side, dist)
+        return (best[0], best[1]) if best else (None, None)
+
+    def _edge_side(self, p, band=90):
+        """Battery-limit points near the sheet edge get a horizontal (or
+        vertical) approach, so the end label beside the arrow stays clear."""
+        if p[0] < band:
+            return "right"
+        if p[0] > self.w - band:
+            return "left"
+        if p[1] < band:
+            return "down"
+        if p[1] > self.h - band:
+            return "up"
+        return None
+
+    def route(self, a, b, color=PROC, arrow=True, main=True, dash=None,
+              start=None, end=None, via=None):
+        """Draw a stream from nozzle a to nozzle b along an automatic orthogonal
+        path that keeps ROUTE_MARGIN clear of every symbol, the stream table and
+        the title block, uses few bends and avoids running on top of lines
+        already drawn. Returns the path points (feed them to flag_on()).
+
+        start / end : side the line leaves a / enters b ('up', 'down', 'left',
+                      'right'); inferred from the symbol outline when None.
+        via         : optional list of points the line must pass through.
+        Draw every symbol first, then route, so the router sees all obstacles."""
+        a, b = tuple(a), tuple(b)
+        if not via and self._owner(b)[0] is None and not self._edge_side(b):
+            side = start or self._owner(a)[1]       # free end: straighten small offsets
+            if side in ("up", "down") and 0 < abs(b[0] - a[0]) <= 40:
+                b = (a[0], b[1])
+            elif side in ("left", "right") and 0 < abs(b[1] - a[1]) <= 40:
+                b = (b[0], a[1])
+        legs = [a] + [tuple(v) for v in (via or [])] + [b]
+        path = []
+        for i in range(len(legs) - 1):
+            seg = self._route_leg(legs[i], legs[i + 1],
+                                  start if i == 0 else None,
+                                  end if i == len(legs) - 2 else None)
+            path += seg if not path else seg[1:]
+        path = _simplify(path)
+        self.stream("M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in path),
+                    color=color, arrow=arrow, main=main, dash=dash)
+        return path
+
+    def _route_leg(self, p, q, sdir, edir):
+        for m in (self.ROUTE_MARGIN, self.ROUTE_MARGIN / 2, 3):
+            res = self._astar(p, q, sdir, edir, m)
+            if res:
+                return res
+        print(f"route: no clear path {p} -> {q}; drawn as an L, check it")
+        return [p, (q[0], p[1]), q]
+
+    def _astar(self, p, q, sdir, edir, m):
+        import heapq
+        from bisect import bisect_left, bisect_right
+        D = self._DIR
+        if sdir is None:
+            sdir = self._owner(p)[1] or self._edge_side(p)
+        if edir is None:
+            edir = self._owner(q)[1] or self._edge_side(q)
+        stub = m + 2
+        s = (p[0] + D[sdir][0] * stub, p[1] + D[sdir][1] * stub) if sdir else p
+        t = (q[0] + D[edir][0] * stub, q[1] + D[edir][1] * stub) if edir else q
+        blocks = []
+        for o in self.obstacles:
+            mm = m if o["kind"] == "eq" else 6
+            x0, y0, x1, y1 = o["box"]
+            blocks.append((x0 - mm, y0 - mm, x1 + mm, y1 + mm))
+        lo, hix, hiy = 24.0, self.w - 24.0, self.h - 24.0
+        xs, ys = {s[0], t[0], lo, hix}, {s[1], t[1], lo, hiy}
+        for x0, y0, x1, y1 in blocks:
+            xs |= {x0, x1}
+            ys |= {y0, y1}
+
+        def grid(vals, top):
+            v = sorted(c for c in vals if lo <= c <= top)
+            out = set(v)
+            for c0, c1 in zip(v, v[1:]):       # centre channels between symbols
+                if c1 - c0 > 40:
+                    out.add((c0 + c1) / 2)
+            return sorted(out)
+        xs = sorted(set(grid(xs, hix)) | {s[0], t[0]})
+        ys = sorted(set(grid(ys, hiy)) | {s[1], t[1]})
+        xi = {v: i for i, v in enumerate(xs)}
+        yi = {v: i for i, v in enumerate(ys)}
+
+        def strictly(px, py, b):
+            return b[0] < px < b[2] and b[1] < py < b[3]
+        exempt = [b for b in blocks if strictly(*s, b) or strictly(*t, b)]
+
+        def free(px, py):
+            return all(not strictly(px, py, b) for b in blocks if b not in exempt)
+
+        # existing lines, indexed per grid line, for overlap / crossing costs
+        hseg, vseg = [], []
+        for w_ in self.wires:
+            for (x1_, y1_), (x2_, y2_) in zip(w_["pts"], w_["pts"][1:]):
+                if abs(y1_ - y2_) < 0.5:
+                    hseg.append((y1_, min(x1_, x2_), max(x1_, x2_)))
+                elif abs(x1_ - x2_) < 0.5:
+                    vseg.append((x1_, min(y1_, y2_), max(y1_, y2_)))
+        hcross = {y: sorted(x for x, ya, yb in vseg if ya < y < yb) for y in ys}
+        vcross = {x: sorted(y for y, xa, xb in hseg if xa < x < xb) for x in xs}
+        tboxes = [(b[0] - 4, b[1] - 4, b[2] + 4, b[3] + 4)
+                  for b in (t_["box"] for t_ in self.texts if not t_["internal"])]
+
+        def cost(a_, b_, horiz):
+            L = abs(b_[0] - a_[0]) + abs(b_[1] - a_[1])
+            c = L
+            for tb in tboxes:                   # text is soft: avoid, never block
+                if _seg_rect(a_, b_, tb):
+                    c += 800
+            if horiz:
+                y = a_[1]
+                u, v = sorted((a_[0], b_[0]))
+                for y2, u2, v2 in hseg:
+                    if abs(y2 - y) < 6 and min(v, v2) - max(u, u2) > 1:
+                        c += 1500
+                cr = hcross[y]
+                c += 120 * (bisect_left(cr, v) - bisect_right(cr, u))
+            else:
+                x = a_[0]
+                u, v = sorted((a_[1], b_[1]))
+                for x2, u2, v2 in vseg:
+                    if abs(x2 - x) < 6 and min(v, v2) - max(u, u2) > 1:
+                        c += 1500
+                cr = vcross[x]
+                c += 120 * (bisect_left(cr, v) - bisect_right(cr, u))
+            return c
+
+        need = self._OPP[edir] if edir else None
+        h0 = abs(t[0] - s[0]) + abs(t[1] - s[1])
+        heap = [(h0, 0.0, 0, s, sdir)]
+        came, best, tie = {}, {(s, sdir): 0.0}, 0
+        moves = (("right", 1, 0), ("left", -1, 0), ("down", 0, 1), ("up", 0, -1))
+        while heap:
+            f_, g, _, node, dr = heapq.heappop(heap)
+            if node == "T":                     # cheapest arrival at the target
+                key, pts = (t, dr), []
+                while True:
+                    pts.append(key[0])
+                    if key not in came:
+                        break
+                    key = came[key]
+                pts.reverse()
+                return [p] + pts + [q]
+            if g > best.get((node, dr), 1e18):
+                continue
+            if node == t:
+                extra = self.BEND_COST if need and dr and dr != need else 0
+                tie += 1
+                heapq.heappush(heap, (g + extra, g + extra, tie, "T", dr))
+                continue
+            i, j = xi[node[0]], yi[node[1]]
+            for nd, di, dj in moves:
+                if dr and nd == self._OPP[dr]:
+                    continue
+                ni, nj = i + di, j + dj
+                if not (0 <= ni < len(xs) and 0 <= nj < len(ys)):
+                    continue
+                nxt = (xs[ni], ys[nj])
+                mid = ((node[0] + nxt[0]) / 2, (node[1] + nxt[1]) / 2)
+                if nxt not in (s, t) and not free(*nxt):
+                    continue
+                if not free(*mid):
+                    continue
+                ng = g + cost(node, nxt, di != 0)
+                if dr and nd != dr:
+                    ng += self.BEND_COST
+                if ng < best.get((nxt, nd), 1e18):
+                    best[(nxt, nd)] = ng
+                    came[(nxt, nd)] = (node, dr)
+                    tie += 1
+                    hh = abs(t[0] - nxt[0]) + abs(t[1] - nxt[1])
+                    heapq.heappush(heap, (ng + hh, ng, tie, nxt, nd))
+        return None
+
+    def leave(self, nozzle, length=110, label=None, sub=None, color=PROC, main=True,
+              side=None, arrow=True):
+        """Straight line out of a nozzle in its natural direction (bottom nozzle:
+        down, top: up, side: sideways) ending in an arrow and a battery-limit
+        label. Use it for products, drains, vents and purges that leave the
+        sheet near the equipment. Returns the path (for flag_on)."""
+        side = side or self._owner(nozzle)[1] or "right"
+        dx, dy = self._DIR[side]
+        end = (nozzle[0] + dx * length, nozzle[1] + dy * length)
+        path = [tuple(nozzle), end]
+        self.stream(f"M {nozzle[0]},{nozzle[1]} L {end[0]},{end[1]}", color=color,
+                    main=main, arrow=arrow)
+        if label:
+            col = INK if color in (PROC, GAS) else color
+            if side == "down":
+                self.end_label(end[0], end[1] + 12, label, anchor="middle", color=col, sub=sub)
+            elif side == "up":
+                self.end_label(end[0], end[1] - (36 if sub else 22), label, anchor="middle",
+                               color=col, sub=sub)
+            elif side == "right":
+                self.end_label(end[0] + 8, end[1] - 4, label, color=col, sub=sub)
+            else:
+                self.end_label(end[0] - 8, end[1] - 4, label, anchor="end", color=col, sub=sub)
+        return path
+
+    def flag_on(self, path, n, color=PROC):
+        """Put stream flag n on a routed path: the midpoint of the longest
+        straight run that does not collide with a symbol, text or other flag."""
+        segs = sorted(zip(path, path[1:]),
+                      key=lambda ab: -(abs(ab[1][0] - ab[0][0]) + abs(ab[1][1] - ab[0][1])))
+        for (x1, y1), (x2, y2) in segs:
+            for f in (0.5, 0.3, 0.7, 0.2, 0.8):
+                x, y = x1 + (x2 - x1) * f, y1 + (y2 - y1) * f
+                box = (x - 13, y - 13, x + 13, y + 13)
+                if (not any(_overlap(box, o["box"]) for o in self.obstacles)
+                        and not any(_overlap(box, t["box"]) for t in self.texts
+                                    if not t["internal"])
+                        and not any(abs(fl["x"] - x) < 30 and abs(fl["y"] - y) < 30
+                                    for fl in self.flags)):
+                    self.flag(round(x, 1), round(y, 1), n, color=color)
+                    return (x, y)
+        (x1, y1), (x2, y2) = segs[0]
+        self.flag((x1 + x2) / 2, (y1 + y2) / 2, n, color=color)
+        return ((x1 + x2) / 2, (y1 + y2) / 2)
+
+    def tag_auto(self, sym, tag, name=None, duty=None,
+                 prefer=("right", "left", "below", "above")):
+        """Place an equipment tag next to a symbol in the first free spot.
+        sym = the dict a symbol method returned (it carries the symbol 'box').
+        Call it after all streams and flags are drawn so it sees them."""
+        x0, y0, x1, y1 = sym["box"] if isinstance(sym, dict) else sym
+        lines = [(tag, 11.5, True)] + ([(name, 9.5, False)] if name else []) + \
+                ([(duty, 9, False)] if duty else [])
+        wmax = max(text_width(s_, sz, b) for s_, sz, b in lines)
+        hgt = 14 * (len(lines) - 1) + 12
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        spots = {
+            "right": (x1 + 10, cy - hgt / 2 + 9, "start"),
+            "left": (x0 - 10, cy - hgt / 2 + 9, "end"),
+            "below": (cx, y1 + 18, "middle"),
+            "above": (cx, y0 - hgt + 3, "middle"),
+        }
+        segs = [(a_, b_) for w_ in self.wires for a_, b_ in zip(w_["pts"], w_["pts"][1:])]
+
+        def box_at(x, y, anchor):
+            bx0 = x - (wmax if anchor == "end" else wmax / 2 if anchor == "middle" else 0)
+            return (bx0 - 3, y - 12, bx0 + wmax + 3, y - 12 + hgt + 4)
+
+        def clear(b):
+            return (0 + 12 < b[0] and b[2] < self.w - 12 and 12 < b[1] and b[3] < self.h - 12
+                    and not any(_overlap(b, o["box"]) for o in self.obstacles)
+                    and not any(_overlap(b, t["box"]) for t in self.texts if not t["internal"])
+                    and not any(_seg_rect(a_, b_, b) for a_, b_ in segs)
+                    and not any(_overlap(b, (f["x"] - f["s"], f["y"] - f["s"],
+                                             f["x"] + f["s"], f["y"] + f["s"]))
+                                for f in self.flags))
+        order = list(prefer)
+        for nudge in (0, 18, -18, 36, -36, 60, -60):
+            for side in order:
+                x, y, anchor = spots[side]
+                if side in ("right", "left"):
+                    y += nudge
+                else:
+                    x += nudge
+                if clear(box_at(x, y, anchor)):
+                    self.tag(x, y, tag, name, duty, anchor=anchor)
+                    return (x, y)
+        x, y, anchor = spots[order[0]]
+        self.tag(x, y, tag, name, duty, anchor=anchor)
+        return (x, y)
+
+    # ================================================================ QA check
+    def check(self, verbose=True):
+        """Find drafting defects in code instead of by eye. Reports:
+        a line passing through a symbol, the table or the title block; text on
+        a symbol, on a line or on other text; a flag that is not on its line or
+        sits on a symbol. Returns the list of issues (empty = clean)."""
+        issues = []
+        labels = [t for t in self.texts if not t["internal"]]
+        for k, o in enumerate(self.obstacles):      # symbols / sheet blocks on each other
+            for u in self.obstacles[k + 1:]:
+                if _overlap(_shrink(o["box"], 2), _shrink(u["box"], 2)):
+                    issues.append(f"{o['name']} overlaps {u['name']}")
+            if not (0 <= o["box"][0] and o["box"][2] <= self.w and
+                    0 <= o["box"][1] and o["box"][3] <= self.h):
+                issues.append(f"{o['name']} runs off the sheet")
+        for w_ in self.wires:
+            for a_, b_ in zip(w_["pts"], w_["pts"][1:]):
+                for o in self.obstacles:
+                    if _seg_rect(a_, b_, _shrink(o["box"], 3)):
+                        issues.append(f"line {w_['id']} crosses {o['name']} near "
+                                      f"({(a_[0]+b_[0])/2:.0f}, {(a_[1]+b_[1])/2:.0f})")
+                        break
+                for t in labels:
+                    if _seg_rect(a_, b_, _shrink(t["box"], 1.5)):
+                        issues.append(f"line {w_['id']} runs through text '{t['s']}'")
+        for k, t in enumerate(labels):
+            for o in self.obstacles:
+                tb, ob = _shrink(t["box"], 1), o["box"]
+                inside = (ob[0] <= tb[0] and tb[2] <= ob[2] and
+                          ob[1] <= tb[1] and tb[3] <= ob[3])
+                if o["kind"] == "eq" and _overlap(tb, ob) and not inside:
+                    issues.append(f"text '{t['s']}' overlaps {o['name']}")
+            for u in labels[k + 1:]:
+                if _overlap(_shrink(t["box"], 1), _shrink(u["box"], 1)):
+                    issues.append(f"text '{t['s']}' overlaps text '{u['s']}'")
+        for fl in self.flags:
+            x, y, s = fl["x"], fl["y"], fl["s"]
+            on_line = any(_dist_seg((x, y), a_, b_) < 3
+                          for w_ in self.wires for a_, b_ in zip(w_["pts"], w_["pts"][1:]))
+            if not on_line:
+                issues.append(f"flag {fl['n']} at ({x:.0f}, {y:.0f}) is not on a line")
+            box = (x - s, y - s, x + s, y + s)
+            for o in self.obstacles:
+                if _overlap(box, o["box"]):
+                    issues.append(f"flag {fl['n']} sits on {o['name']}")
+            for t in labels:
+                if _overlap(box, _shrink(t["box"], 1)):
+                    issues.append(f"flag {fl['n']} overlaps text '{t['s']}'")
+        crossings = self.crossings()
+        if verbose:
+            print(f"QA check: {len(issues)} issue(s), {len(crossings)} line crossing(s)")
+            for line in issues[:40]:
+                print("  -", line)
+            for (i, j, x, y) in crossings[:20]:
+                print(f"  ~ lines {i} and {j} cross at ({x:.0f}, {y:.0f}): fewer crossings "
+                      f"read better; try mirror=True / facing on a nearby symbol or move it")
+        return issues
+
+    def crossings(self):
+        """Pairs of lines that cross (not at a shared end or junction):
+        [(line_i, line_j, x, y)]. Not errors, but each one costs readability."""
+        segs = []
+        for w_ in self.wires:
+            for a_, b_ in zip(w_["pts"], w_["pts"][1:]):
+                segs.append((w_["id"], a_, b_))
+        out = []
+        for k, (i, a1, b1) in enumerate(segs):
+            h1 = abs(a1[1] - b1[1]) < 0.5
+            for j, a2, b2 in segs[k + 1:]:
+                if i == j:
+                    continue
+                h2 = abs(a2[1] - b2[1]) < 0.5
+                if h1 == h2:
+                    continue
+                hs, vs = ((a1, b1), (a2, b2)) if h1 else ((a2, b2), (a1, b1))
+                y, x = hs[0][1], vs[0][0]
+                if (min(hs[0][0], hs[1][0]) + 1 < x < max(hs[0][0], hs[1][0]) - 1 and
+                        min(vs[0][1], vs[1][1]) + 1 < y < max(vs[0][1], vs[1][1]) - 1):
+                    out.append((min(i, j), max(i, j), x, y))
+        return out
+
     # ================================================================ output
-    def save(self, path, formats=(), paper="A3", dpi=None):
+    def save(self, path, formats=(), paper="A3", dpi=None, qa=True):
         """Write the SVG (the editable master). formats=('png', 'pdf') also
-        exports a PNG image and a vector PDF on `paper` next to it."""
+        exports a PNG image and a vector PDF on `paper` next to it.
+        qa=True runs check() and prints any defects before writing."""
+        if qa:
+            self.check()
         with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(self.o + ["</svg>"]))
         if formats:
             export(path, formats, paper=paper, dpi=dpi)
         return path
+
+
+# ---- geometry helpers for route() and check() --------------------------------
+def _simplify(pts):
+    """Drop repeated points and middle points of straight runs."""
+    out = []
+    for p in pts:
+        p = (round(p[0], 2), round(p[1], 2))
+        if out and abs(p[0] - out[-1][0]) < 0.01 and abs(p[1] - out[-1][1]) < 0.01:
+            continue
+        if len(out) >= 2:
+            (ax, ay), (bx, by) = out[-2], out[-1]
+            if (abs(ax - bx) < 0.01 and abs(bx - p[0]) < 0.01) or \
+               (abs(ay - by) < 0.01 and abs(by - p[1]) < 0.01):
+                out[-1] = p
+                continue
+        out.append(p)
+    return out
+
+
+def _overlap(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def _shrink(b, k):
+    return (b[0] + k, b[1] + k, b[2] - k, b[3] - k)
+
+
+def _seg_rect(a, b, r):
+    """True when the axis-parallel segment a-b enters the open rectangle r."""
+    if r[0] >= r[2] or r[1] >= r[3]:
+        return False
+    if abs(a[1] - b[1]) < 0.5:                       # horizontal
+        u, v = sorted((a[0], b[0]))
+        return r[1] < a[1] < r[3] and u < r[2] and v > r[0]
+    if abs(a[0] - b[0]) < 0.5:                       # vertical
+        u, v = sorted((a[1], b[1]))
+        return r[0] < a[0] < r[2] and u < r[3] and v > r[1]
+    n = 20                                           # oblique: sample it
+    return any(r[0] < a[0] + (b[0] - a[0]) * i / n < r[2] and
+               r[1] < a[1] + (b[1] - a[1]) * i / n < r[3] for i in range(n + 1))
+
+
+def _dist_seg(p, a, b):
+    ax, ay, bx, by = a[0], a[1], b[0], b[1]
+    L2 = (bx - ax) ** 2 + (by - ay) ** 2
+    if L2 == 0:
+        return ((p[0] - ax) ** 2 + (p[1] - ay) ** 2) ** 0.5
+    f = max(0.0, min(1.0, ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L2))
+    return ((p[0] - ax - f * (bx - ax)) ** 2 + (p[1] - ay - f * (by - ay)) ** 2) ** 0.5
+
+
+# ---- every symbol and sheet block registers its footprint automatically -------
+def _xywh(a, r):
+    return (a["x"], a["y"], a["x"] + a["w"], a["y"] + a["h"])
+
+
+def _cwh(a, r, extra=0):
+    return (a["cx"] - a["w"] / 2, a["cy"] - a["h"] / 2, a["cx"] + a["w"] / 2,
+            a["cy"] + a["h"] / 2 + extra)
+
+
+def _circ(a, r):
+    return (a["cx"] - a["r"], a["cy"] - a["r"], a["cx"] + a["r"], a["cy"] + a["r"])
+
+
+_FOOTPRINT = {
+    "column": _xywh, "vessel_v": _xywh, "drum_h": _xywh, "tank": _xywh,
+    "shell_tube": _xywh, "fired_heater": _xywh, "scrubber": _xywh, "kettle": _xywh,
+    "hopper": _xywh, "static_mixer": _xywh, "dryer": _xywh, "ejector": _xywh,
+    "cyclone": _xywh, "filter": _xywh,
+    "reactor": lambda a, r: (a["x"], a["y"] - (44 if a["agitated"] else 0),
+                             a["x"] + a["w"], a["y"] + a["h"]),
+    "air_cooler": lambda a, r: (a["x"], a["y"], a["x"] + a["w"], a["y"] + a["h"] + 18),
+    "hx": _circ, "heater": _circ,
+    "plate_hx": _cwh, "crusher": _cwh, "turbine": _cwh,
+    "centrifuge": lambda a, r: _cwh(a, r, 8),
+    "pump": lambda a, r: (a["cx"] - a["r"],
+                          a["cy"] - a["r"] - (9 if a["style"] == "classic" else 0),
+                          a["cx"] + a["r"],
+                          a["cy"] + a["r"] * (1.35 if a["style"] == "classic" else 1)),
+    "compressor": lambda a, r: _cwh(a, r, 42 if a["driver"] else 0),
+    "fan": lambda a, r: (a["cx"] - a["r"], a["cy"] - a["r"], a["cx"] + a["r"],
+                         a["cy"] + a["r"] + (42 if a["driver"] else 0)),
+    "place_symbol": lambda a, r: (a["x"], a["y"], a["x"] + a["size"], a["y"] + a["size"]),
+}
+_SHEET_BLOCKS = {
+    "stream_table": lambda s, a, r: (a["x0"], a["y"], a["x1"] or s.w - 40, r),
+    "title_block": lambda s, a, r: (s.w - 40 - a["w"], r, s.w - 40, s.h - 40),
+    "legend": lambda s, a, r: (a["x"], a["y"] - 10, r, a["y"] + 10),
+    "notes": lambda s, a, r: (a["x"], a["y"] - 12,
+                              a["x"] + max([text_width(a["heading"], 10, True)] +
+                                           [text_width(t, a["size"]) for t in a["lines"]]),
+                              a["y"] + 15 + 13.5 * len(a["lines"])),
+    "sheet_title": lambda s, a, r: (a["x"], a["y"] - 20,
+                                    a["x"] + text_width(a["title"], 20, True),
+                                    a["y"] + (25 if a["subtitle"] else 6)),
+    "header": lambda s, a, r: (a["x0"], a["y"], a["x1"] or s.w - 40, a["y"] + 56),
+}
+
+
+def _register_footprints():
+    import functools
+    import inspect
+
+    def wrap(name, rule, kind):
+        fn = getattr(PFD, name)
+        sig = inspect.signature(fn)
+
+        @functools.wraps(fn)
+        def w(self, *args, mirror=False, **kw):
+            bound = sig.bind(self, *args, **kw)
+            bound.apply_defaults()
+            start = len(self.o)
+            self._depth += 1
+            try:
+                res = fn(self, *args, **kw)
+            finally:
+                self._depth -= 1
+            if self._depth == 0:
+                a = {k: v for k, v in bound.arguments.items() if k != "self"}
+                box = tuple(float(v) for v in
+                            (rule(a, res) if kind == "eq" else rule(self, a, res)))
+                if mirror and kind == "eq":
+                    res = self._mirror(start, box[0] + box[2], res)
+                label = name if kind == "furn" else f"{name} at ({box[0]:.0f}, {box[1]:.0f})"
+                self.obstacles.append({"box": box, "name": label, "kind": kind})
+                if isinstance(res, dict):
+                    res["box"] = box             # for tag_auto()
+            return res
+        w.__doc__ = (fn.__doc__ or "") + ("\n        mirror=True draws it left-right "
+                                            "mirrored (nozzles follow)." if kind == "eq" else "")
+        setattr(PFD, name, w)
+
+    for name, rule in _FOOTPRINT.items():
+        wrap(name, rule, "eq")
+    for name, rule in _SHEET_BLOCKS.items():
+        wrap(name, rule, "furn")
+
+
+_register_footprints()
 
 
 PAPER_MM = {"A4": (297, 210), "A3": (420, 297), "A2": (594, 420), "A1": (841, 594),
@@ -1135,9 +1693,10 @@ def render(svg_path, png_path, width=None):
     return export_png(svg_path, png_path, scale=3 if width is None else None, width=width)
 
 
-def export_png(svg_path, png_path=None, scale=3, width=None, dpi=None, paper="A3"):
+def export_png(svg_path, png_path=None, scale=2, width=None, dpi=None, paper="A3"):
     """Export a PNG image.
-    scale  : multiple of the canvas width (default 3x)
+    scale  : multiple of the canvas width (default 2x: sharp on screen and in
+             posts; 3x quadruples render time for little visible gain)
     width  : exact pixel width (overrides scale)
     dpi    : pixel width for printing the sheet on `paper` at this dpi
              (e.g. dpi=300 on A3 -> 4961 px wide)."""
@@ -1151,8 +1710,8 @@ def export_png(svg_path, png_path=None, scale=3, width=None, dpi=None, paper="A3
             pw, ph = ph, pw
         width = int(round(pw / 25.4 * dpi))
     if width is None:
-        width = int(round(w * (scale or 3)))
-    if shutil.which("rsvg-convert"):
+        width = int(round(w * (scale or 2)))
+    if shutil.which("rsvg-convert"):                 # fastest, full fidelity
         subprocess.run(["rsvg-convert", "-w", str(width), "-o", png_path, svg_path],
                        check=True)
         return png_path
@@ -1160,8 +1719,24 @@ def export_png(svg_path, png_path=None, scale=3, width=None, dpi=None, paper="A3
         import cairosvg
         cairosvg.svg2png(url=svg_path, write_to=png_path, output_width=width)
         return png_path
-    except ImportError:
-        raise RuntimeError("PNG export needs rsvg-convert (librsvg) or cairosvg")
+    except Exception:                                # not installed / no native cairo
+        pass
+    try:                                             # pure Python: svglib -> PDF -> PyMuPDF
+        import pymupdf
+        from svglib.svglib import svg2rlg
+        from reportlab.graphics import renderPDF
+        tmp = png_path + ".tmp.pdf"
+        renderPDF.drawToFile(svg2rlg(svg_path), tmp)
+        doc = pymupdf.open(tmp)
+        doc[0].get_pixmap(dpi=72 * width / w).save(png_path)
+        doc.close()
+        os.remove(tmp)
+        print("PNG rendered with svglib: arrowheads are not drawn in this preview")
+        return png_path
+    except Exception:
+        print("PNG skipped: install rsvg-convert (librsvg2-bin) or `pip install "
+              "cairosvg` (or svglib + pymupdf). The SVG is complete.")
+        return None
 
 
 def export_pdf(svg_path, pdf_path=None, paper="A3"):
@@ -1192,23 +1767,33 @@ def export_pdf(svg_path, pdf_path=None, paper="A3"):
         import cairosvg
         cairosvg.svg2pdf(url=svg_path, write_to=pdf_path)
         return pdf_path
-    except ImportError:
+    except Exception:                                # not installed / no native cairo
         pass
-    from svglib.svglib import svg2rlg
-    from reportlab.graphics import renderPDF
-    renderPDF.drawToFile(svg2rlg(svg_path), pdf_path)
-    return pdf_path
+    try:
+        from svglib.svglib import svg2rlg
+        from reportlab.graphics import renderPDF
+        renderPDF.drawToFile(svg2rlg(svg_path), pdf_path)
+        print("PDF rendered with svglib: arrowheads are not drawn")
+        return pdf_path
+    except Exception:
+        print("PDF skipped: install rsvg-convert (librsvg2-bin), cairosvg or svglib. "
+              "The SVG is complete.")
+        return None
 
 
-def export(svg_path, formats=("png", "pdf"), paper="A3", scale=3, dpi=None):
+def export(svg_path, formats=("png", "pdf"), paper="A3", scale=2, dpi=None):
     """Export a saved sheet to several formats. Returns {format: path}.
-    formats: any of 'png', 'pdf'. The SVG itself stays the editable master."""
-    out = {}
-    if "png" in formats:
-        out["png"] = export_png(svg_path, scale=scale, dpi=dpi, paper=paper or "A3")
-    if "pdf" in formats:
-        out["pdf"] = export_pdf(svg_path, paper=paper)
-    return out
+    formats: any of 'png', 'pdf'. The SVG itself stays the editable master.
+    PNG and PDF are rendered in parallel (each is an external process)."""
+    from concurrent.futures import ThreadPoolExecutor
+    jobs = {}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        if "png" in formats:
+            jobs["png"] = pool.submit(export_png, svg_path, scale=scale, dpi=dpi,
+                                      paper=paper or "A3")
+        if "pdf" in formats:
+            jobs["pdf"] = pool.submit(export_pdf, svg_path, paper=paper)
+    return {k: f.result() for k, f in jobs.items()}
 
 
 if __name__ == "__main__":
@@ -1220,7 +1805,7 @@ if __name__ == "__main__":
     ap.add_argument("--pdf", action="store_true")
     ap.add_argument("--paper", default="A3", help="A4..A0, letter, tabloid, or 'native'")
     ap.add_argument("--dpi", type=int, default=None)
-    ap.add_argument("--scale", type=float, default=3)
+    ap.add_argument("--scale", type=float, default=2)
     a = ap.parse_args()
     fm = [f for f in ("png", "pdf") if getattr(a, f)] or ["png", "pdf"]
     for sv in a.svg:

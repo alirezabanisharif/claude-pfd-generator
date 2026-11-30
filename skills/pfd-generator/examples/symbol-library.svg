@@ -1,10 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1060" viewBox="0 0 1700 1060" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
 <defs>
-<marker id="aProc" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0 L 10,5 L 0,10 z" fill="#2349ac"/></marker>
-<marker id="aSteam" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0 L 10,5 L 0,10 z" fill="#bf3c0e"/></marker>
-<marker id="aCw" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0 L 10,5 L 0,10 z" fill="#0284c7"/></marker>
-<marker id="aGas" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0 L 10,5 L 0,10 z" fill="#2a8a3e"/></marker>
-<marker id="aSub" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0 L 10,5 L 0,10 z" fill="#606e84"/></marker>
 <linearGradient id="g_vessel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#edf2fa"/><stop offset="0.38" stop-color="#f6f8fc"/><stop offset="1" stop-color="#edf2fa"/></linearGradient>
 <linearGradient id="gh_vessel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#edf2fa"/><stop offset="0.38" stop-color="#f6f8fc"/><stop offset="1" stop-color="#edf2fa"/></linearGradient>
 <radialGradient id="gr_vessel" cx="0.38" cy="0.35" r="0.7"><stop offset="0" stop-color="#f6f8fc"/><stop offset="1" stop-color="#edf2fa"/></radialGradient>
@@ -32,9 +27,7 @@
 <linearGradient id="g_chem" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eef3f7"/><stop offset="0.38" stop-color="#f6f9fb"/><stop offset="1" stop-color="#eef3f7"/></linearGradient>
 <linearGradient id="gh_chem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f7"/><stop offset="0.38" stop-color="#f6f9fb"/><stop offset="1" stop-color="#eef3f7"/></linearGradient>
 <radialGradient id="gr_chem" cx="0.38" cy="0.35" r="0.7"><stop offset="0" stop-color="#f6f9fb"/><stop offset="1" stop-color="#eef3f7"/></radialGradient>
-<pattern id="packing" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M 0,0 L 9,9 M 9,0 L 0,9" stroke="#404d60" stroke-width="0.6" stroke-opacity="0.45"/></pattern>
 <pattern id="catalyst" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="#404d60" fill-opacity="0.3"/></pattern>
-<filter id="shadow" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx="1.5" dy="2" stdDeviation="1.6" flood-color="#1b2a41" flood-opacity="0.18"/></filter>
 </defs>
 <rect width="1700" height="1060" fill="#ffffff"/>
 <rect x="16" y="16" width="1668" height="1028" fill="none" stroke="#404d60" stroke-width="1.8"/>

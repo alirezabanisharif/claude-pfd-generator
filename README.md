@@ -8,9 +8,15 @@ A [Claude skill](https://code.claude.com/docs/en/skills) that turns a process de
 
 *Toluene hydrodealkylation (HDA) to benzene: feed/effluent exchanger, fired heater, adiabatic reactor, flash drum, recycle compressor with purge, benzene column and toluene recycle. The stream table is computed from a stated basis and the mass balance closes around every unit. [SVG](skills/pfd-generator/examples/hda-unit-pfd.svg) · [PDF](skills/pfd-generator/examples/hda-unit-pfd.pdf) · [Script](skills/pfd-generator/examples/build_hda_pfd.py)*
 
+![Methanol synthesis PFD](skills/pfd-generator/examples/methanol-unit-pfd.png)
+
+*Natural gas to methanol: steam reformer, syngas cooler, make-up and recycle compressors, BFW-cooled converter, HP separator with purge, refining column. Every line routed automatically. [SVG](skills/pfd-generator/examples/methanol-unit-pfd.svg) · [PDF](skills/pfd-generator/examples/methanol-unit-pfd.pdf) · [Script](skills/pfd-generator/examples/build_methanol_pfd.py)*
+
 ![MEA CO2 capture PFD](skills/pfd-generator/examples/co2-capture-unit-pfd.png)
 
 *MEA post-combustion CO₂ capture unit. [SVG](skills/pfd-generator/examples/co2-capture-unit-pfd.svg) · [PDF](skills/pfd-generator/examples/co2-capture-unit-pfd.pdf) · [Script](skills/pfd-generator/examples/build_co2_capture_pfd.py)*
+
+Shortest starting point: a single ethanol-water column ([PNG](skills/pfd-generator/examples/ethanol-column-pfd.png) · [Script](skills/pfd-generator/examples/build_ethanol_column_pfd.py)).
 
 ## Features
 
@@ -18,6 +24,9 @@ A [Claude skill](https://code.claude.com/docs/en/skills) that turns a process de
 - Numbered stream diamonds and a stream table (T, P, vapour fraction, flows) with mass-balance checks
 - Clear stream colours: process, gas, main feeds and products, steam, cooling water
 - Signature line style: rounded elbows and notched dart arrowheads
+- Automatic routing: lines keep clear of equipment, text and each other; stream numbers and tags placed in free space
+- Built-in QA check: reports every line through a symbol, text collision, misplaced flag and line crossing
+- Any symbol can be mirrored (`mirror=True`) to untangle lines; a full unit builds and exports in under a second
 - ISO 10628-1 line widths and ISO 10628-2 equipment shapes
 - ISO 7200 title block with your company logo, revision table, created/approved by, sheet number
 - 117-icon equipment library with named connection ports
@@ -74,12 +83,12 @@ Every PFD title block has a logo cell. Until you provide one, it shows a fiction
 
 The skill gives Claude a drawing workflow, engineering conventions and reusable SVG components:
 
-- `scripts/pfd_lib.py`: PFD symbols, equipment labels, streams, flags, stream table and title block
+- `scripts/pfd_lib.py`: PFD symbols, automatic routing and labelling, QA check, stream table, title block and PNG/PDF export
 - `scripts/pid_lib.py`: P&ID primitives (instrument balloons, control valves, signal lines)
 - `references/pfd-style.md`: PFD layout conventions and QA checklist
 - `references/layout-rules.md` and `references/isa-conventions.md`: collision geometry and ISA-5.1 rules
 
-Claude plans the coordinates, generates the drawing with Python, renders it, inspects it for overlaps, crossings, wrong elevations and unbalanced stream tables, and repeats until it passes. If it cannot render, it must say the drawing was not visually checked.
+Claude places the equipment; the library does the rest. `route()` draws every stream as an orthogonal line that keeps clear of equipment, text and other lines; `flag_on()` and `tag_auto()` put stream numbers and equipment tags in free space; any symbol can be turned with `mirror=True`. On save, `check()` reports in code every line through a symbol, text collision, misplaced flag and line crossing, so defects are fixed in a one-second loop instead of by repeated visual inspection. Claude then looks at the rendered sheet once. A full unit (24 streams) builds, checks and exports to SVG, PNG and PDF in under a second.
 
 ## Repository layout
 

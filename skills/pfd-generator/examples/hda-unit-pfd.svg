@@ -1,10 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1350" viewBox="0 0 1900 1350" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
 <defs>
-<marker id="aProc" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0 L 10,5 L 0,10 z" fill="#2349ac"/></marker>
-<marker id="aSteam" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0 L 10,5 L 0,10 z" fill="#bf3c0e"/></marker>
-<marker id="aCw" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0 L 10,5 L 0,10 z" fill="#0284c7"/></marker>
-<marker id="aGas" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0 L 10,5 L 0,10 z" fill="#2a8a3e"/></marker>
-<marker id="aSub" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0 L 10,5 L 0,10 z" fill="#606e84"/></marker>
 <linearGradient id="g_vessel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#edf2fa"/><stop offset="0.38" stop-color="#f6f8fc"/><stop offset="1" stop-color="#edf2fa"/></linearGradient>
 <linearGradient id="gh_vessel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#edf2fa"/><stop offset="0.38" stop-color="#f6f8fc"/><stop offset="1" stop-color="#edf2fa"/></linearGradient>
 <radialGradient id="gr_vessel" cx="0.38" cy="0.35" r="0.7"><stop offset="0" stop-color="#f6f8fc"/><stop offset="1" stop-color="#edf2fa"/></radialGradient>
@@ -32,9 +27,7 @@
 <linearGradient id="g_chem" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eef3f7"/><stop offset="0.38" stop-color="#f6f9fb"/><stop offset="1" stop-color="#eef3f7"/></linearGradient>
 <linearGradient id="gh_chem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f7"/><stop offset="0.38" stop-color="#f6f9fb"/><stop offset="1" stop-color="#eef3f7"/></linearGradient>
 <radialGradient id="gr_chem" cx="0.38" cy="0.35" r="0.7"><stop offset="0" stop-color="#f6f9fb"/><stop offset="1" stop-color="#eef3f7"/></radialGradient>
-<pattern id="packing" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M 0,0 L 9,9 M 9,0 L 0,9" stroke="#404d60" stroke-width="0.6" stroke-opacity="0.45"/></pattern>
 <pattern id="catalyst" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="#404d60" fill-opacity="0.3"/></pattern>
-<filter id="shadow" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx="1.5" dy="2" stdDeviation="1.6" flood-color="#1b2a41" flood-opacity="0.18"/></filter>
 </defs>
 <rect width="1900" height="1350" fill="#ffffff"/>
 <rect x="16" y="16" width="1868" height="1318" fill="none" stroke="#404d60" stroke-width="1.8"/>
@@ -191,8 +184,8 @@
 <text x="1370" y="203.3" font-size="9.5" font-weight="bold" fill="#2a8a3e" text-anchor="middle">17</text>
 <path d="M 1450,289 L 1461,300 L 1450,311 L 1439,300 Z" fill="#ffffff" stroke="#2349ac" stroke-width="1.3"/>
 <text x="1450" y="303.3" font-size="9.5" font-weight="bold" fill="#2349ac" text-anchor="middle">18</text>
-<path d="M 1760,469 L 1771,480 L 1760,491 L 1749,480 Z" fill="#ffffff" stroke="#2f436d" stroke-width="1.3"/>
-<text x="1760" y="483.3" font-size="9.5" font-weight="bold" fill="#2f436d" text-anchor="middle">19</text>
+<path d="M 1660,469 L 1671,480 L 1660,491 L 1649,480 Z" fill="#ffffff" stroke="#2f436d" stroke-width="1.3"/>
+<text x="1660" y="483.3" font-size="9.5" font-weight="bold" fill="#2f436d" text-anchor="middle">19</text>
 <path d="M 1260,819 L 1271,830 L 1260,841 L 1249,830 Z" fill="#ffffff" stroke="#2349ac" stroke-width="1.3"/>
 <text x="1260" y="833.3" font-size="9.5" font-weight="bold" fill="#2349ac" text-anchor="middle">20</text>
 <text x="48" y="676" font-size="11" font-weight="600" fill="#1c2637" text-anchor="start">Fresh toluene</text>
