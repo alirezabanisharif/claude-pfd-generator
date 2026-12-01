@@ -10,7 +10,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 from pfd_lib import (PFD, PROC, STEAM, CW, GAS, FEED_LIQ, FEED_GAS,  # noqa: E402
-                     RECYCLE, RECYCLE_GAS, readable, render, export)
+                     RECYCLE, RECYCLE_GAS, readable, render)
 
 # house style: battery-limit feeds/products strong, circulating loops light
 C = {"amine": PROC, "gas": FEED_GAS, "feedgas": FEED_GAS, "ovgas": GAS,
@@ -173,8 +173,4 @@ d.title_block("CO₂ CAPTURE UNIT 100",
 
 name = "co2-capture-unit-pfd"
 svg = d.save(os.path.join(HERE, name + ".svg"))
-try:
-    export(svg, ("png", "pdf"), paper="A3")
-except Exception as exc:  # renderer optional
-    print("render skipped:", exc)
 print(svg)

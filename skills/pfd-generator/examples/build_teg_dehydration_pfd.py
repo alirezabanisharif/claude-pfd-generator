@@ -17,7 +17,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
-from pfd_lib import PFD, PROC, GAS, SUB, FEED_LIQ, FEED_GAS, RECYCLE, export  # noqa: E402
+from pfd_lib import PFD, PROC, GAS, SUB, FEED_LIQ, FEED_GAS, RECYCLE  # noqa: E402
 
 # =============================================================== basis & balance
 SM3_H = 5.0e6 / 24              # 5 MMSCMD -> Sm3/h (15 C, 1.013 bar)
@@ -207,10 +207,6 @@ d.title_block("TEG GAS DEHYDRATION UNIT 200", subtitle="Glycol contactor and reg
               dwg_no="PFD-200-001", rev="A", date="2026-11-30")
 
 svg = d.save(os.path.join(HERE, "teg-dehydration-pfd.svg"))
-try:
-    export(svg, ("png", "pdf"), paper="A3")
-except Exception as exc:  # renderer optional
-    print("render skipped:", exc)
 print(svg)
 print(f"water in {w_in:.0f} / removed {w_rem:.0f} kg/h, lean TEG {lean:.0f} kg/h, "
       f"reboiler {Q_REB:.2f} MW")

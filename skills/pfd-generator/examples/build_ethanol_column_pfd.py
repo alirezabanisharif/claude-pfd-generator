@@ -21,7 +21,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
-from pfd_lib import PFD, PROC, GAS, CW, STEAM, FEED_LIQ, RECYCLE, export  # noqa: E402
+from pfd_lib import PFD, PROC, GAS, CW, STEAM, FEED_LIQ, RECYCLE  # noqa: E402
 
 # =============================================================== basis & balance
 F = 10000.0          # feed, kg/h
@@ -154,9 +154,5 @@ d.title_block("ETHANOL-WATER DISTILLATION",
 
 name = "ethanol-column-pfd"
 svg = d.save(os.path.join(HERE, name + ".svg"))
-try:
-    export(svg, ("png", "pdf"), paper="A3")
-except Exception as exc:  # renderer optional
-    print("render skipped:", exc)
 print(svg)
 print(f"D={D:.1f} kg/h  B={B:.1f} kg/h  Q_cond={Q_COND:.2f} MW  Q_reb={Q_REB:.2f} MW")

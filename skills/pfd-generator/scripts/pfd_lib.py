@@ -34,7 +34,9 @@ Draw order: equipment bodies -> streams -> stream flags -> labels.
 Flags are white-filled and must be drawn after the line they sit on.
 """
 
+import math
 import os
+import re
 
 FONT = "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif"
 
@@ -1702,16 +1704,18 @@ class PFD:
         return out
 
     # ================================================================ output
-    def save(self, path, formats=(), paper="A3", dpi=None, qa=True):
-        """Write the SVG (the editable master). formats=('png', 'pdf') also
-        exports a PNG image and a vector PDF on `paper` next to it.
+    def save(self, path, formats=("png", "pdf", "vsdx"), paper="A3", dpi=None, qa=True):
+        """Write the SVG (the editable master) and, by default, a PNG image,
+        a vector PDF on `paper` and an editable Visio .vsdx next to it.
+        formats=() writes the SVG only (quick drafts).
         qa=True runs check() and prints any defects before writing."""
         if qa:
             self.check()
         with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(self.o + ["</svg>"]))
         if formats:
-            export(path, formats, paper=paper, dpi=dpi)
+            done = export(path, formats, paper=paper, dpi=dpi)
+            print("Files:", ", ".join([path] + [v for v in done.values() if v]))
         return path
 
 
@@ -1988,13 +1992,15 @@ def export_pdf(svg_path, pdf_path=None, paper="A3"):
         return None
 
 
-def export(svg_path, formats=("png", "pdf"), paper="A3", scale=2, dpi=None):
+def export(svg_path, formats=("png", "pdf", "vsdx"), paper="A3", scale=2, dpi=None):
     """Export a saved sheet to several formats. Returns {format: path}.
-    formats: any of 'png', 'pdf'. The SVG itself stays the editable master.
-    PNG and PDF are rendered in parallel (each is an external process)."""
+    formats: any of 'png', 'pdf', 'vsdx' (Visio). The SVG stays the master.
+    They are rendered in parallel."""
     from concurrent.futures import ThreadPoolExecutor
     jobs = {}
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        if "vsdx" in formats:
+            jobs["vsdx"] = pool.submit(export_vsdx, svg_path, paper=paper)
         if "png" in formats:
             jobs["png"] = pool.submit(export_png, svg_path, scale=scale, dpi=dpi,
                                       paper=paper or "A3")
@@ -2003,18 +2009,406 @@ def export(svg_path, formats=("png", "pdf"), paper="A3", scale=2, dpi=None):
     return {k: f.result() for k, f in jobs.items()}
 
 
+# ---- Visio export ---------------------------------------------------------------
+_VNS = "http://schemas.microsoft.com/office/visio/2012/main"
+_RNS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+
+
+def _vnum(s, default=0.0):
+    try:
+        return float(re.sub(r"[a-z%]+$", "", str(s).strip()))
+    except (TypeError, ValueError):
+        return default
+
+
+def _path_pts(d):
+    """Parse the absolute M/L/A/Q/Z paths the library writes into a list of
+    subpaths: [(kind, data), ...] with kind in move, line, arc, close."""
+    toks = re.findall(r"[MLAQZmlaqzHVhv]|-?\d*\.?\d+(?:e-?\d+)?", d)
+    out, i, cmd, cur, start = [], 0, None, (0.0, 0.0), (0.0, 0.0)
+    while i < len(toks):
+        t = toks[i]
+        if t.isalpha():
+            cmd = t.upper(); i += 1
+            if cmd == "Z":
+                out.append(("close", start)); cur = start
+            continue
+        n = lambda k: [float(x) for x in toks[i:i + k]]
+        if cmd == "M":
+            cur = start = tuple(n(2)); out.append(("move", cur)); i += 2; cmd = "L"
+        elif cmd == "L":
+            cur = tuple(n(2)); out.append(("line", cur)); i += 2
+        elif cmd == "H":
+            cur = (n(1)[0], cur[1]); out.append(("line", cur)); i += 1
+        elif cmd == "V":
+            cur = (cur[0], n(1)[0]); out.append(("line", cur)); i += 1
+        elif cmd == "A":
+            rx, ry, rot, large, sweep, x, y = n(7)
+            out.append(("arc", (cur, rx, ry, rot, int(large), int(sweep), (x, y))))
+            cur = (x, y); i += 7
+        elif cmd == "Q":
+            cx, cy, x, y = n(4)
+            p0 = cur
+            for k in range(1, 9):                      # 8-segment polyline
+                s = k / 8
+                out.append(("line", ((1-s)**2*p0[0] + 2*(1-s)*s*cx + s*s*x,
+                                     (1-s)**2*p0[1] + 2*(1-s)*s*cy + s*s*y)))
+            cur = (x, y); i += 4
+        else:
+            i += 1
+    return out
+
+
+def _arc_mid(p0, rx, ry, rot, large, sweep, p1):
+    """A point halfway along an SVG arc (endpoint -> centre parameterisation)."""
+    x1, y1 = p0; x2, y2 = p1
+    phi = math.radians(rot); c, s = math.cos(phi), math.sin(phi)
+    dx, dy = (x1 - x2) / 2, (y1 - y2) / 2
+    xp, yp = c*dx + s*dy, -s*dx + c*dy
+    rx, ry = abs(rx) or 1e-6, abs(ry) or 1e-6
+    lam = xp*xp/(rx*rx) + yp*yp/(ry*ry)
+    if lam > 1:
+        rx, ry = rx*math.sqrt(lam), ry*math.sqrt(lam)
+    num = rx*rx*ry*ry - rx*rx*yp*yp - ry*ry*xp*xp
+    den = rx*rx*yp*yp + ry*ry*xp*xp
+    f = math.sqrt(max(0.0, num/den)) if den else 0.0
+    if large == sweep:
+        f = -f
+    cxp, cyp = f*rx*yp/ry, -f*ry*xp/rx
+    cx = c*cxp - s*cyp + (x1 + x2)/2
+    cy = s*cxp + c*cyp + (y1 + y2)/2
+    ang = lambda ux, uy, vx, vy: math.atan2(ux*vy - uy*vx, ux*vx + uy*vy)
+    t1 = ang(1, 0, (xp - cxp)/rx, (yp - cyp)/ry)
+    dt = ang((xp - cxp)/rx, (yp - cyp)/ry, (-xp - cxp)/rx, (-yp - cyp)/ry)
+    if not sweep and dt > 0:
+        dt -= 2*math.pi
+    elif sweep and dt < 0:
+        dt += 2*math.pi
+    tm = t1 + dt/2
+    return (cx + c*rx*math.cos(tm) - s*ry*math.sin(tm),
+            cy + s*rx*math.cos(tm) + c*ry*math.sin(tm)), rx, ry
+
+
+def export_vsdx(svg_path, vsdx_path=None, paper="A3"):
+    """Export an editable Microsoft Visio drawing (.vsdx).
+    Every line, symbol outline and label becomes its own Visio shape on one
+    page sized to `paper` (landscape), so it can be moved, recoloured and
+    edited in Visio. Gradients become their main flat colour; arrowheads
+    become Visio line ends. Pure Python: needs no renderer."""
+    import xml.etree.ElementTree as ET
+    import zipfile
+    from xml.sax.saxutils import escape
+    vsdx_path = vsdx_path or svg_path.rsplit(".", 1)[0] + ".vsdx"
+    S = "{http://www.w3.org/2000/svg}"
+    root = ET.parse(svg_path).getroot()
+    w, h = _svg_size(svg_path)
+    if paper and paper in PAPER_MM:
+        pw, ph = PAPER_MM[paper]
+        if h > w:
+            pw, ph = ph, pw
+        pw, ph = pw / 25.4, ph / 25.4
+        k = min((pw - 0.6) / w, (ph - 0.6) / h)        # inch per px, ~8 mm margin
+    else:
+        k = 1 / 96
+        pw, ph = w * k + 0.6, h * k + 0.6
+    ox, oy = (pw - w * k) / 2, (ph - h * k) / 2
+    X = lambda x: ox + x * k
+    Y = lambda y: ph - (oy + y * k)
+
+    grad, clip, skip = {}, {}, set()
+    for el in root.iter():
+        tag = el.tag.replace(S, "")
+        if tag in ("linearGradient", "radialGradient"):
+            stops = [s.get("stop-color") for s in el if s.tag.replace(S, "") == "stop"]
+            if stops:
+                grad[el.get("id")] = stops[min(1, len(stops) - 1)]
+        if tag == "pattern":
+            grad[el.get("id")] = "#d9dde5"
+        if tag == "clipPath":
+            pts = [p for c in el for kd, p in _path_pts(c.get("d", ""))
+                   if kd in ("move", "line")] or [(0, 0)]
+            for c in el:
+                for kd, p in _path_pts(c.get("d", "")):
+                    if kd == "arc":
+                        pts.append(p[6])
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            clip[el.get("id")] = (min(xs), min(ys), max(xs), max(ys))
+        if tag in ("defs", "marker", "pattern", "clipPath", "linearGradient", "radialGradient"):
+            skip.update(id(e) for e in el.iter() if e is not el)
+            skip.add(id(el))
+
+    def colour(v):
+        if not v or v == "none":
+            return None
+        m = re.match(r"url\(#([^)]+)\)", v)
+        if m:
+            return grad.get(m.group(1), "#eef1f6")
+        if v.startswith("#") and len(v) == 4:
+            v = "#" + "".join(c * 2 for c in v[1:])
+        return v if v.startswith("#") else {"white": "#ffffff", "black": "#000000"}.get(v, "#000000")
+
+    shapes, sid = [], [0]
+    out_cells = lambda d: "".join(f"<Cell N='{n}' V='{v}'/>" for n, v in d.items())
+
+    def add_geom(el, subs, bbox):
+        """subs: list of [ ('move'|'line'|'arc'|'ellipse', ...) ] in px."""
+        x0, y0, x1, y1 = bbox
+        wi, hi = max((x1 - x0) * k, 1e-4), max((y1 - y0) * k, 1e-4)
+        lx = lambda x: (x - x0) * k
+        ly = lambda y: (y1 - y) * k
+        fill = colour(el.get("fill", "#000000" if el.tag == S + "text" else "none"))
+        stroke = colour(el.get("stroke"))
+        cells = {"PinX": f"{X(x0) + wi/2:.4f}", "PinY": f"{Y(y1) + hi/2:.4f}",
+                 "Width": f"{wi:.4f}", "Height": f"{hi:.4f}",
+                 "LocPinX": f"{wi/2:.4f}", "LocPinY": f"{hi/2:.4f}"}
+        if stroke:
+            cells.update({"LineColor": stroke, "LinePattern": "1",
+                          "LineWeight": f"{_vnum(el.get('stroke-width'), 1) * k:.5f}"})
+            if el.get("stroke-dasharray"):
+                cells["LinePattern"] = "2"
+            if el.get("marker-end"):
+                cells.update({"EndArrow": "4", "EndArrowSize": "0"})
+            if el.get("marker-start"):
+                cells.update({"BeginArrow": "4", "BeginArrowSize": "0"})
+            cap = el.get("stroke-linecap")
+            if cap == "round":
+                cells["LineCap"] = "0"
+        else:
+            cells["LinePattern"] = "0"
+        if fill:
+            cells.update({"FillForegnd": fill, "FillPattern": "1"})
+            op = _vnum(el.get("fill-opacity", el.get("opacity", 1)), 1)
+            if op < 1:
+                cells["FillForegndTrans"] = f"{1 - op:.2f}"
+        else:
+            cells["FillPattern"] = "0"
+        cells["ShdwPattern"] = "0"
+        if el.get("rx") and el.tag == S + "rect":
+            cells["Rounding"] = f"{_vnum(el.get('rx')) * k:.4f}"
+        geo = []
+        for gi, sub in enumerate(subs):
+            closed = any(s[0] == "close" for s in sub) or sub[0][0] == "ellipse"
+            rows, ix = [], 1
+            for s in sub:
+                if s[0] == "move":
+                    rows.append(f"<Row T='MoveTo' IX='{ix}'><Cell N='X' V='{lx(s[1][0]):.4f}'/><Cell N='Y' V='{ly(s[1][1]):.4f}'/></Row>")
+                elif s[0] in ("line", "close"):
+                    rows.append(f"<Row T='LineTo' IX='{ix}'><Cell N='X' V='{lx(s[1][0]):.4f}'/><Cell N='Y' V='{ly(s[1][1]):.4f}'/></Row>")
+                elif s[0] == "arc":
+                    p0, rx, ry, rot, large, sweep, p1 = s[1]
+                    (mx, my), rx, ry = _arc_mid(p0, rx, ry, rot, large, sweep, p1)
+                    rows.append(f"<Row T='EllipticalArcTo' IX='{ix}'><Cell N='X' V='{lx(p1[0]):.4f}'/><Cell N='Y' V='{ly(p1[1]):.4f}'/>"
+                                f"<Cell N='A' V='{lx(mx):.4f}'/><Cell N='B' V='{ly(my):.4f}'/>"
+                                f"<Cell N='C' V='{-math.radians(rot):.4f}'/><Cell N='D' V='{rx/ry:.4f}'/></Row>")
+                elif s[0] == "ellipse":
+                    cx, cy, rx, ry = s[1]
+                    rows.append(f"<Row T='Ellipse' IX='{ix}'><Cell N='X' V='{lx(cx):.4f}'/><Cell N='Y' V='{ly(cy):.4f}'/>"
+                                f"<Cell N='A' V='{lx(cx+rx):.4f}'/><Cell N='B' V='{ly(cy):.4f}'/>"
+                                f"<Cell N='C' V='{lx(cx):.4f}'/><Cell N='D' V='{ly(cy-ry):.4f}'/></Row>")
+                ix += 1
+            nofill = "0" if (fill and closed) else "1"
+            geo.append(f"<Section N='Geometry' IX='{gi}'><Cell N='NoFill' V='{nofill}'/>"
+                       f"<Cell N='NoLine' V='{'0' if stroke else '1'}'/>{''.join(rows)}</Section>")
+        sid[0] += 1
+        shapes.append(f"<Shape ID='{sid[0]}' Type='Shape' LineStyle='0' FillStyle='0' TextStyle='0'>"
+                      f"{out_cells(cells)}{''.join(geo)}</Shape>")
+
+    def bbox_of(subs, pad=0):
+        pts = []
+        for sub in subs:
+            for s in sub:
+                if s[0] == "arc":
+                    p0, rx, ry, rot, large, sweep, p1 = s[1]
+                    (mx, my), rx2, ry2 = _arc_mid(*s[1])
+                    pts += [p0, p1, (mx, my)]
+                elif s[0] == "ellipse":
+                    cx, cy, rx, ry = s[1]
+                    pts += [(cx - rx, cy - ry), (cx + rx, cy + ry)]
+                else:
+                    pts.append(s[1])
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        return min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad
+
+    skipped_images = 0
+    for el in root.iter():
+        if id(el) in skip or el is root:
+            continue
+        tag = el.tag.replace(S, "")
+        g = lambda a, d=0.0: _vnum(el.get(a), d)
+        subs = None
+        if tag == "line":
+            subs = [[("move", (g("x1"), g("y1"))), ("line", (g("x2"), g("y2")))]]
+        elif tag == "rect":
+            x, y, rw, rh = g("x"), g("y"), g("width"), g("height")
+            m = re.match(r"url\(#([^)]+)\)", el.get("clip-path", ""))
+            if m and m.group(1) in clip:                # clip liquid fills to the vessel
+                cx0, cy0, cx1, cy1 = clip[m.group(1)]
+                x0, y0 = max(x, cx0), max(y, cy0)
+                x1, y1 = min(x + rw, cx1), min(y + rh, cy1)
+                x, y, rw, rh = x0, y0, max(0, x1 - x0), max(0, y1 - y0)
+            if rw <= 0 or rh <= 0:
+                continue
+            subs = [[("move", (x, y)), ("line", (x + rw, y)), ("line", (x + rw, y + rh)),
+                     ("line", (x, y + rh)), ("close", (x, y))]]
+        elif tag in ("circle", "ellipse"):
+            r = g("r")
+            subs = [[("ellipse", (g("cx"), g("cy"), g("rx", r), g("ry", r)))]]
+        elif tag in ("path", "polygon", "polyline"):
+            if tag == "path":
+                parts = _path_pts(el.get("d", ""))
+            else:
+                nums = [float(v) for v in re.findall(r"-?\d*\.?\d+", el.get("points", ""))]
+                pp = list(zip(nums[::2], nums[1::2]))
+                parts = [("move", pp[0])] + [("line", p) for p in pp[1:]]
+                if tag == "polygon":
+                    parts.append(("close", pp[0]))
+            subs, cur = [], None
+            for p in parts:
+                if p[0] == "move":
+                    cur = [p]; subs.append(cur)
+                elif cur is not None:
+                    cur.append(p)
+            subs = [s for s in subs if len(s) > 1]
+        elif tag == "text":
+            s = "".join(el.itertext()).strip()
+            if not s:
+                continue
+            fs = _vnum(el.get("font-size"), 11)
+            anchor = el.get("text-anchor", "start")
+            tw = (len(s) * fs * 0.72 + fs * 1.5 + len(s) * _vnum(el.get("letter-spacing"))) * k   # generous: Visio wraps text to the box
+            th = fs * 1.4 * k
+            locx = {"start": 0, "middle": tw / 2, "end": tw}.get(anchor, 0)
+            fw = el.get("font-weight", "normal")
+            style = (1 if fw in ("bold", "600", "700", "800") else 0) + \
+                    (2 if el.get("font-style") == "italic" else 0)
+            col = colour(el.get("fill", "#000000")) or "#000000"
+            sid[0] += 1
+            cells = {"PinX": f"{X(g('x')):.4f}", "PinY": f"{Y(g('y')) + fs*0.32*k:.4f}",
+                     "Width": f"{tw:.4f}", "Height": f"{th:.4f}",
+                     "LocPinX": f"{locx:.4f}", "LocPinY": f"{th/2:.4f}",
+                     "LinePattern": "0", "FillPattern": "0", "ShdwPattern": "0",
+                     "LeftMargin": "0", "RightMargin": "0", "TopMargin": "0", "BottomMargin": "0",
+                     "VerticalAlign": "1"}
+            align = {"start": 0, "middle": 1, "end": 2}.get(anchor, 0)
+            shapes.append(
+                f"<Shape ID='{sid[0]}' Type='Shape' LineStyle='0' FillStyle='0' TextStyle='0'>"
+                f"{out_cells(cells)}"
+                f"<Section N='Character'><Row IX='0'><Cell N='Font' V='Arial'/><Cell N='Color' V='{col}'/>"
+                f"<Cell N='Style' V='{style}'/><Cell N='Size' V='{fs * k:.4f}' U='PT'/></Row></Section>"
+                f"<Section N='Paragraph'><Row IX='0'><Cell N='HorzAlign' V='{align}'/></Row></Section>"
+                f"<Text>{escape(s)}</Text></Shape>")
+            continue
+        elif tag == "image":
+            skipped_images += 1
+            continue
+        if subs:
+            pad = 0
+            add_geom(el, subs, bbox_of(subs, pad))
+
+    page = (f"<?xml version='1.0' encoding='utf-8'?><PageContents xmlns='{_VNS}' xmlns:r='{_RNS}' "
+            f"xml:space='preserve'><Shapes>{''.join(shapes)}</Shapes></PageContents>")
+    title = escape(os.path.splitext(os.path.basename(svg_path))[0])
+    pages = (f"<?xml version='1.0' encoding='utf-8'?><Pages xmlns='{_VNS}' xmlns:r='{_RNS}' xml:space='preserve'>"
+             f"<Page ID='0' NameU='PFD' Name='PFD' ViewScale='-1' ViewCenterX='{pw/2:.3f}' ViewCenterY='{ph/2:.3f}'>"
+             f"<PageSheet LineStyle='0' FillStyle='0' TextStyle='0'>"
+             f"<Cell N='PageWidth' V='{pw:.4f}'/><Cell N='PageHeight' V='{ph:.4f}'/>"
+             f"<Cell N='PageScale' V='1' U='IN'/><Cell N='DrawingScale' V='1' U='IN'/>"
+             f"<Cell N='DrawingSizeType' V='0'/><Cell N='DrawingScaleType' V='0'/>"
+             f"<Cell N='PrintPageOrientation' V='{2 if pw > ph else 1}'/></PageSheet>"
+             f"<Rel r:id='rId1'/></Page></Pages>")
+    style0 = ("<StyleSheet ID='0' NameU='No Style' IsCustomNameU='1' Name='No Style' IsCustomName='1'>"
+              "<Cell N='LineWeight' V='0.01041666666666667'/><Cell N='LineColor' V='0'/>"
+              "<Cell N='LinePattern' V='1'/><Cell N='Rounding' V='0'/><Cell N='EndArrowSize' V='2'/>"
+              "<Cell N='BeginArrow' V='0'/><Cell N='EndArrow' V='0'/><Cell N='LineCap' V='0'/>"
+              "<Cell N='BeginArrowSize' V='2'/><Cell N='LineColorTrans' V='0'/>"
+              "<Cell N='FillForegnd' V='1'/><Cell N='FillBkgnd' V='0'/><Cell N='FillPattern' V='1'/>"
+              "<Cell N='ShdwForegnd' V='0'/><Cell N='ShdwPattern' V='0'/><Cell N='FillForegndTrans' V='0'/>"
+              "<Cell N='FillBkgndTrans' V='0'/><Cell N='LeftMargin' V='0'/><Cell N='RightMargin' V='0'/>"
+              "<Cell N='TopMargin' V='0'/><Cell N='BottomMargin' V='0'/><Cell N='VerticalAlign' V='1'/>"
+              "<Cell N='TextBkgnd' V='0'/><Cell N='TextDirection' V='0'/>"
+              "<Section N='Character'><Row IX='0'><Cell N='Font' V='Calibri'/><Cell N='Color' V='0'/>"
+              "<Cell N='Style' V='0'/><Cell N='Size' V='0.1666666666666667'/></Row></Section>"
+              "<Section N='Paragraph'><Row IX='0'><Cell N='HorzAlign' V='1'/></Row></Section>"
+              "</StyleSheet>")
+    document = (f"<?xml version='1.0' encoding='utf-8'?><VisioDocument xmlns='{_VNS}' xmlns:r='{_RNS}' "
+                f"xml:space='preserve'><DocumentSettings TopPage='0' DefaultTextStyle='0' "
+                f"DefaultLineStyle='0' DefaultFillStyle='0' DefaultGuideStyle='0'>"
+                f"<GlueSettings>9</GlueSettings><SnapSettings>65847</SnapSettings>"
+                f"<SnapExtensions>34</SnapExtensions><DynamicGridEnabled>0</DynamicGridEnabled>"
+                f"<ProtectStyles>0</ProtectStyles><ProtectShapes>0</ProtectShapes>"
+                f"<ProtectMasters>0</ProtectMasters><ProtectBkgnds>0</ProtectBkgnds>"
+                f"</DocumentSettings><Colors><ColorEntry IX='0' RGB='#000000'/>"
+                f"<ColorEntry IX='1' RGB='#FFFFFF'/></Colors>"
+                f"<FaceNames><FaceName NameU='Arial' UnicodeRanges='-1610611969 1073750091 0 0' "
+                f"CharSets='1073742335 -65536' Panose='2 11 6 4 2 2 2 2 2 4' Flags='325'/></FaceNames>"
+                f"<StyleSheets>{style0}</StyleSheets></VisioDocument>")
+    ct = ("<?xml version='1.0' encoding='utf-8'?>"
+          "<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'>"
+          "<Default Extension='rels' ContentType='application/vnd.openxmlformats-package.relationships+xml'/>"
+          "<Default Extension='xml' ContentType='application/xml'/>"
+          "<Override PartName='/visio/document.xml' ContentType='application/vnd.ms-visio.drawing.main+xml'/>"
+          "<Override PartName='/visio/pages/pages.xml' ContentType='application/vnd.ms-visio.pages+xml'/>"
+          "<Override PartName='/visio/pages/page1.xml' ContentType='application/vnd.ms-visio.page+xml'/>"
+          "<Override PartName='/visio/windows.xml' ContentType='application/vnd.ms-visio.windows+xml'/>"
+          "<Override PartName='/docProps/core.xml' ContentType='application/vnd.openxmlformats-package.core-properties+xml'/>"
+          "<Override PartName='/docProps/app.xml' ContentType='application/vnd.openxmlformats-officedocument.extended-properties+xml'/>"
+          "</Types>")
+    rel = lambda rid, typ, tgt: f"<Relationship Id='{rid}' Type='{typ}' Target='{tgt}'/>"
+    rels = lambda *r: ("<?xml version='1.0' encoding='utf-8'?><Relationships "
+                       "xmlns='http://schemas.openxmlformats.org/package/2006/relationships'>"
+                       + "".join(r) + "</Relationships>")
+    windows = (f"<?xml version='1.0' encoding='utf-8'?><Windows ClientWidth='1600' ClientHeight='900' "
+               f"xmlns='{_VNS}' xmlns:r='{_RNS}' xml:space='preserve'><Window ID='0' WindowType='Drawing' "
+               f"WindowState='1073741824' ContainerType='Page' Page='0' ViewScale='-1' "
+               f"ViewCenterX='{pw/2:.3f}' ViewCenterY='{ph/2:.3f}'><ShowRulers>1</ShowRulers>"
+               f"<ShowGrid>0</ShowGrid><ShowPageBreaks>0</ShowPageBreaks><ShowGuides>1</ShowGuides>"
+               f"<ShowConnectionPoints>0</ShowConnectionPoints><GlueSettings>9</GlueSettings>"
+               f"<SnapSettings>65847</SnapSettings><SnapExtensions>34</SnapExtensions>"
+               f"<DynamicGridEnabled>0</DynamicGridEnabled><TabSplitterPos>0.5</TabSplitterPos>"
+               f"</Window></Windows>")
+    core = ("<?xml version='1.0' encoding='utf-8'?><cp:coreProperties "
+            "xmlns:cp='http://schemas.openxmlformats.org/package/2006/metadata/core-properties' "
+            "xmlns:dc='http://purl.org/dc/elements/1.1/'>"
+            f"<dc:title>{title}</dc:title><dc:creator>Claude PFD Generator</dc:creator></cp:coreProperties>")
+    app = ("<?xml version='1.0' encoding='utf-8'?><Properties "
+           "xmlns='http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'>"
+           "<Application>Microsoft Visio</Application><Template></Template></Properties>")
+    V = "http://schemas.microsoft.com/visio/2010/relationships/"
+    O = "http://schemas.openxmlformats.org/"
+    with zipfile.ZipFile(vsdx_path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", ct)
+        z.writestr("_rels/.rels", rels(
+            rel("rId1", V + "document", "visio/document.xml"),
+            rel("rId2", O + "package/2006/relationships/metadata/core-properties", "docProps/core.xml"),
+            rel("rId3", O + "officeDocument/2006/relationships/extended-properties", "docProps/app.xml")))
+        z.writestr("docProps/core.xml", core)
+        z.writestr("docProps/app.xml", app)
+        z.writestr("visio/document.xml", document)
+        z.writestr("visio/_rels/document.xml.rels", rels(
+            rel("rId1", V + "pages", "pages/pages.xml"),
+            rel("rId2", V + "windows", "windows.xml")))
+        z.writestr("visio/windows.xml", windows)
+        z.writestr("visio/pages/pages.xml", pages)
+        z.writestr("visio/pages/_rels/pages.xml.rels", rels(rel("rId1", V + "page", "page1.xml")))
+        z.writestr("visio/pages/page1.xml", page)
+    if skipped_images:
+        print(f"Visio: {skipped_images} embedded image(s) (logo) left out; insert it in Visio.")
+    return vsdx_path
+
+
 if __name__ == "__main__":
-    # CLI:  python3 pfd_lib.py sheet.svg [--png] [--pdf] [--paper A3] [--dpi 300]
+    # CLI:  python3 pfd_lib.py sheet.svg [--png] [--pdf] [--vsdx] [--paper A3] [--dpi 300]
     import argparse
     ap = argparse.ArgumentParser(description="Export a PFD SVG to PNG and/or PDF")
     ap.add_argument("svg", nargs="+")
     ap.add_argument("--png", action="store_true")
     ap.add_argument("--pdf", action="store_true")
+    ap.add_argument("--vsdx", action="store_true", help="editable Microsoft Visio file")
     ap.add_argument("--paper", default="A3", help="A4..A0, letter, tabloid, or 'native'")
     ap.add_argument("--dpi", type=int, default=None)
     ap.add_argument("--scale", type=float, default=2)
     a = ap.parse_args()
-    fm = [f for f in ("png", "pdf") if getattr(a, f)] or ["png", "pdf"]
+    fm = [f for f in ("png", "pdf", "vsdx") if getattr(a, f)] or ["png", "pdf", "vsdx"]
     for sv in a.svg:
         print(export(sv, fm, paper=None if a.paper == "native" else a.paper,
                      scale=a.scale, dpi=a.dpi))

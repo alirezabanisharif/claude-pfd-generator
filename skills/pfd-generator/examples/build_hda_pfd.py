@@ -19,7 +19,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 from pfd_lib import (PFD, PROC, GAS, CW, STEAM, FEED_LIQ, FEED_GAS, RECYCLE,  # noqa: E402
-                     RECYCLE_GAS, render, export)
+                     RECYCLE_GAS, render)
 
 # =============================================================== basis & balance
 MW = {"tol": 92.141, "bz": 78.114, "h2": 2.016, "ch4": 16.043}   # C7H8 + H2 = C6H6 + CH4 closes
@@ -269,10 +269,6 @@ d.title_block("TOLUENE HDA UNIT 300",
               dwg_no="PFD-300-001", rev="A", date="2026-11-29")
 
 svg = d.save(os.path.join(HERE, "hda-unit-pfd.svg"))
-try:
-    export(svg, ("png", "pdf"), paper="A3")
-except Exception as exc:  # renderer optional
-    print("render skipped:", exc)
 print(svg)
 print(f"F={F:.1f} P={P:.1f} R={R:.1f} kmol/h | duties MW: FEHE {Q_FEHE:.1f} "
       f"heater {Q_HEAT:.1f} cooler {Q_COOL:.1f} cond {Q_COND:.1f}")

@@ -1,0 +1,14 @@
+{
+  "name": "pfd-generator",
+  "version": "1.3.0",
+  "description": "Generate professional process flow diagrams (PFDs) and conceptual P&IDs: SVG, PDF, PNG and editable Visio, with stream table and title block.",
+  "author": {
+    "name": "Alireza Banisharif",
+    "url": "https://github.com/alirezabanisharif"
+  },
+  "homepage": "https://github.com/alirezabanisharif/claude-pfd-generator",
+  "repository": "https://github.com/alirezabanisharif/claude-pfd-generator",
+  "license": "MIT",
+  "keywords": ["pfd", "p&id", "process-engineering", "flowsheet", "stream-table", "visio"],
+  "skills": "./skills/"
+}

@@ -20,7 +20,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 from pfd_lib import (PFD, PROC, GAS, CW, STEAM, FEED_LIQ, FEED_GAS,  # noqa: E402
-                     RECYCLE, RECYCLE_GAS, export)
+                     RECYCLE, RECYCLE_GAS)
 
 # =============================================================== basis & balance
 MW = {"ch4": 16.043, "h2o": 18.015, "h2": 2.016, "co": 28.010, "co2": 44.010,
@@ -299,10 +299,6 @@ d.title_block("METHANOL SYNTHESIS UNIT 400",
 
 name = "methanol-unit-pfd"
 svg = d.save(os.path.join(HERE, name + ".svg"))
-try:
-    export(svg, ("png", "pdf"), paper="A3")
-except Exception as exc:  # renderer optional
-    print("render skipped:", exc)
 print(svg)
 print(f"F_NG={F_NG:.1f} kmol/h  MeOH={MEOH_MASS/1000:.2f} t/h  "
       f"purge={total(PURGE)/1000:.2f} t/h  recycle={total(RECYCLE_G)/1000:.2f} t/h")

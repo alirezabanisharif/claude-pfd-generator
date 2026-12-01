@@ -2,15 +2,15 @@
 
 **Describe a process in plain English. Get a professional process flow diagram.**
 
-A [Claude skill](https://code.claude.com/docs/en/skills) that turns a process description into an editable PFD in the style of textbook and EPC-contractor flowsheets: equipment labelled with tag, name and duty, numbered streams, a mass-balanced stream table and an ISO 7200 title block. Output as SVG, vector PDF and PNG.
+A [Claude skill](https://code.claude.com/docs/en/skills) that turns a process description into an editable PFD in the style of textbook and EPC-contractor flowsheets: equipment labelled with tag, name and duty, numbered streams, a mass-balanced stream table and an ISO 7200 title block. Output as SVG, vector PDF, PNG and an editable Microsoft Visio file (.vsdx).
 
 ![Toluene hydrodealkylation PFD](skills/pfd-generator/examples/hda-unit-pfd.png)
 
-*Toluene hydrodealkylation (HDA) to benzene: feed/effluent exchanger, fired heater, adiabatic reactor, flash drum, recycle compressor with purge, benzene column and toluene recycle. The stream table is computed from a stated basis and the mass balance closes around every unit. [SVG](skills/pfd-generator/examples/hda-unit-pfd.svg) · [PDF](skills/pfd-generator/examples/hda-unit-pfd.pdf) · [Script](skills/pfd-generator/examples/build_hda_pfd.py)*
+*Toluene hydrodealkylation (HDA) to benzene: feed/effluent exchanger, fired heater, adiabatic reactor, flash drum, recycle compressor with purge, benzene column and toluene recycle. The stream table is computed from a stated basis and the mass balance closes around every unit. [SVG](skills/pfd-generator/examples/hda-unit-pfd.svg) · [PDF](skills/pfd-generator/examples/hda-unit-pfd.pdf) · [Visio](skills/pfd-generator/examples/hda-unit-pfd.vsdx) · [Script](skills/pfd-generator/examples/build_hda_pfd.py)*
 
 ![Methanol synthesis PFD](skills/pfd-generator/examples/methanol-unit-pfd.png)
 
-*Natural gas to methanol: steam reformer, syngas cooler, make-up and recycle compressors, BFW-cooled converter, HP separator with purge, refining column. Every line routed automatically. [SVG](skills/pfd-generator/examples/methanol-unit-pfd.svg) · [PDF](skills/pfd-generator/examples/methanol-unit-pfd.pdf) · [Script](skills/pfd-generator/examples/build_methanol_pfd.py)*
+*Natural gas to methanol: steam reformer, syngas cooler, make-up and recycle compressors, BFW-cooled converter, HP separator with purge, refining column. Every line routed automatically. [SVG](skills/pfd-generator/examples/methanol-unit-pfd.svg) · [PDF](skills/pfd-generator/examples/methanol-unit-pfd.pdf) · [Visio](skills/pfd-generator/examples/methanol-unit-pfd.vsdx) · [Script](skills/pfd-generator/examples/build_methanol_pfd.py)*
 
 ![MEA CO2 capture PFD](skills/pfd-generator/examples/co2-capture-unit-pfd.png)
 
@@ -32,7 +32,7 @@ Also included: a TEG gas dehydration unit ([PNG](skills/pfd-generator/examples/t
 - ISO 7200 title block with your company logo, revision table, created/approved by, sheet number
 - 117-icon equipment library with named connection ports
 - Main control loops (ISA-5.1) when you ask for them
-- Export to editable SVG, vector PDF (A4 to A0) and high-resolution PNG
+- Export to editable SVG, vector PDF (A4 to A0), high-resolution PNG and editable Visio (.vsdx)
 
 ## Icon library
 
@@ -44,6 +44,7 @@ Also included: a TEG gas dehydration unit ([PNG](skills/pfd-generator/examples/t
 
 - An editable SVG. Every label is real text, so you can change it in a browser, PowerPoint, Visio, Inkscape or Illustrator.
 - A vector PDF on A3 (or A4 to A0) and a high-resolution PNG.
+- A Visio drawing (.vsdx) on the same paper size: every line, outline and label is a separate shape you can move and edit.
 - The Python script that generated the drawing, so Claude can revise it when you ask for a change.
 - The engineering assumptions Claude made, and any design concerns it noticed while drawing.
 
@@ -51,9 +52,9 @@ Also included: a TEG gas dehydration unit ([PNG](skills/pfd-generator/examples/t
 
 ### Claude.ai or the Claude desktop app (no terminal)
 
-1. Download **`pfd-generator.zip`** from this repository's [Releases](https://github.com/alirezabanisharif/claude-pfd-generator/releases) page. Leave it zipped.
-2. In **Settings → Capabilities**, turn on **Skills** and **Code execution and file creation**.
-3. Go to **Customize → Skills**, select **+ → Create skill**, upload the ZIP, and turn it on.
+1. Download **`pfd-generator.zip`** from this repository's [Releases](https://github.com/alirezabanisharif/claude-pfd-generator/releases) page, or use **Code → Download ZIP** on this page. Both work. Leave it zipped.
+2. In **Settings → Capabilities**, turn on **Code execution and file creation**.
+3. Open **Plugins** in the sidebar, select **Add → Upload a plugin**, drop in the ZIP and select **Upload**. *Pfd generator* then appears under **Your plugins**.
 
 ### Claude Code
 
@@ -74,7 +75,7 @@ Type a process description into Claude, for example:
 
 > Draw a PFD of a toluene hydrodealkylation unit with feed/effluent exchanger, fired heater, reactor, flash drum, recycle compressor and benzene column. Include a stream table.
 
-Claude may ask two or three questions first. It then lays out the sheet, draws it, renders it, checks it against a QA list, fixes what it finds and delivers the SVG with its script. To change something, say so in the same conversation ("move the reboiler to the right", "add a water wash section").
+Claude may ask two or three questions first. It then lays out the sheet, draws it, renders it, checks it against a QA list, fixes what it finds and delivers the SVG, PDF, PNG and Visio files with the script. To change something, say so in the same conversation ("move the reboiler to the right", "add a water wash section").
 
 ## Add your company logo
 
@@ -84,12 +85,12 @@ Every PFD title block has a logo cell. Until you provide one, it shows a fiction
 
 The skill gives Claude a drawing workflow, engineering conventions and reusable SVG components:
 
-- `scripts/pfd_lib.py`: PFD symbols, automatic routing and labelling, QA check, stream table, title block and PNG/PDF export
+- `scripts/pfd_lib.py`: PFD symbols, automatic routing and labelling, QA check, stream table, title block and PNG/PDF/Visio export
 - `scripts/pid_lib.py`: P&ID primitives (instrument balloons, control valves, signal lines)
 - `references/pfd-style.md`: PFD layout conventions and QA checklist
 - `references/layout-rules.md` and `references/isa-conventions.md`: collision geometry and ISA-5.1 rules
 
-Claude places the equipment; the library does the rest. `route()` draws every stream as an orthogonal line that keeps clear of equipment, text and other lines; `flag_on()` and `tag_auto()` put stream numbers and equipment tags in free space; any symbol can be turned with `mirror=True`. On save, `check()` reports in code every line through a symbol, text collision, misplaced flag and line crossing, so defects are fixed in a one-second loop instead of by repeated visual inspection. Claude then looks at the rendered sheet once. A full unit (24 streams) builds, checks and exports to SVG, PNG and PDF in under a second.
+Claude places the equipment; the library does the rest. `route()` draws every stream as an orthogonal line that keeps clear of equipment, text and other lines; `flag_on()` and `tag_auto()` put stream numbers and equipment tags in free space; any symbol can be turned with `mirror=True`. On save, `check()` reports in code every line through a symbol, text collision, misplaced flag and line crossing, so defects are fixed in a one-second loop instead of by repeated visual inspection. Claude then looks at the rendered sheet once. A full unit (24 streams) builds, checks and exports to SVG, PNG, PDF and Visio in under a second.
 
 ## Repository layout
 
