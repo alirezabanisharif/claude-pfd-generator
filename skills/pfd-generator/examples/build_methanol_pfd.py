@@ -135,8 +135,8 @@ d.sheet_title("METHANOL SYNTHESIS UNIT 400",
 
 # ---------------------------------------------------------------- equipment
 h401 = d.fired_heater(220, 200, 110, 220)
-e401 = d.shell_tube(420, 240, 180, 46)
-v401 = d.drum_h(660, 220, 130, 84, level=268)
+e401 = d.shell_tube(420, 299, 180, 46)
+v401 = d.drum_h(660, 280, 130, 84, level=328)
 k401 = d.compressor(900, 262, driver="M")
 e402 = d.shell_tube(1060, 240, 200, 46)
 r401 = d.reactor(1340, 90, 90, 170)
@@ -145,9 +145,9 @@ v402 = d.drum_h(1640, 380, 150, 90, level=428)
 k402 = d.compressor(1150, 560, flow="left", driver="M")
 p401 = d.pump(1820, 600)
 t401 = d.column(2060, 240, 90, 480, kind="trays", trays=15)
-e404 = d.hx(2200, 150)
-v403 = d.drum_h(2270, 115, 120, 70, level=152)
-p402 = d.pump(2280, 290, facing="left")
+e404 = d.hx(2160, 150)
+v403 = d.drum_h(2230, 115, 120, 70, level=152)
+p402 = d.pump(2240, 360, facing="left")
 e405 = d.kettle(2210, 790, 150, 60)
 p403 = d.pump(2390, 960)
 

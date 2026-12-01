@@ -71,14 +71,14 @@ p101 = d.pump(200, 480)
 t101 = d.column(420, 260, 90, 440, kind="trays", trays=18)
 e101 = d.hx(640, 150)
 v101 = d.drum_h(760, 115, 140, 70, level=157)
-p102 = d.pump(720, 300, facing="left")
+p102 = d.pump(720, 360, facing="left")
 e102 = d.kettle(600, 760, 150, 60)
 p103 = d.pump(900, 860)
 
 # battery-limit labels first, so the router keeps lines off them
 d.end_label(48, 446, "Feed", sub="20 wt% ethanol, ex storage")
 d.end_label(1414, 366, "Distillate", anchor="end", sub="90 wt% ethanol")
-d.end_label(1414, 906, "Bottoms", anchor="end", sub="stripped water, to WWT")
+d.end_label(1414, 766, "Bottoms", anchor="end", sub="stripped water, to WWT")
 
 # ---------------------------------------------------------------- process streams
 s1 = d.route((40, 480), p101["suction"], color=FEED_LIQ)
@@ -91,7 +91,7 @@ s6 = d.route(v101["bottom"](0.8), (1410, 400), color=FEED_LIQ)
 s7 = d.route(t101["bottom"], e102["liquid_in"])
 d.route(e102["vapour"], (t101["right"], 660), color=GAS)        # boil-up, unnumbered
 s8a = d.route(e102["overflow"], p103["suction"])
-s8 = d.route(p103["outlet"], (1410, 940))
+s8 = d.route(p103["outlet"], (1410, 800))
 
 # ---------------------------------------------------------------- utilities
 d.route((e101["top"][0], 80), e101["top"], color=CW, main=False)

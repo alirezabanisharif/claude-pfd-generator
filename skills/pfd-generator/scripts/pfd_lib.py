@@ -150,6 +150,7 @@ class PFD:
         self.wires = []        # {"pts": [(x, y), ...], "id"}
         self.texts = []        # {"box", "s", "internal"}
         self.flags = []        # {"x", "y", "n"}
+        self.junctions = []    # (x, y) tee dots
         self._depth = 0        # > 0 while inside a symbol / furniture method
         self.o = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
@@ -297,7 +298,10 @@ class PFD:
         self.stream(d, color=color, arrow=arrow, main=False)
 
     def junction(self, x, y, color=PROC):
+        """Tee / mixing dot. Draw it before routing lines to it, so the router
+        keeps their ends exactly on the dot."""
         self.add(f'<circle cx="{x}" cy="{y}" r="3" fill="{color}"/>')
+        self.junctions.append((x, y))
 
     def line_jump(self, x, y, color=PROC, r=8, vertical_under=True):
         """Hop on a horizontal line over a vertical one. Break the horizontal
@@ -797,6 +801,40 @@ class PFD:
         return {"left": (x, cy), "channel": (x, cy), "vapour": (x + w * 0.62, cy - rb),
                 "liquid_in": (x + w * 0.55, cy + rb), "overflow": (x + w * 0.85, cy + rb)}
 
+    def stack(self, x, top, bottom, w=16, fill="fired"):
+        """Flue-gas stack standing on a fired item (fire-tube reboiler, boiler,
+        heater): a slim chimney from y=bottom up to y=top, centred on x.
+        Returns 'top' (flue gas out) and 'bottom'."""
+        self.add(f'<rect x="{x-w/2}" y="{top}" width="{w}" height="{bottom-top}" '
+                 f'fill="url(#g_{fill})" stroke="{EQ}" stroke-width="{SW}"/>')
+        self.add(f'<rect x="{x-w/2-3}" y="{top}" width="{w+6}" height="5" fill="{EQ}"/>')
+        return {"top": (x, top), "bottom": (x, bottom)}
+
+    def connector(self, x, y, label, direction="right", color=PROC, w=40, h=20):
+        """Continuation (off-page) connector: a pentagon pointing the way the
+        flow goes, carrying a short label (A, B, FG-1...). Draw the same label
+        where the line leaves and where it arrives instead of a long line that
+        would cross the sheet. (x, y) is where the line attaches: the flat
+        back of the pentagon. Returns {'tail': (x, y), 'tip': (...)}."""
+        dx, dy = self._DIR[direction]
+        if dx:                                   # horizontal pentagon
+            b, t = x, x + dx * w
+            k = t - dx * h * 0.5
+            pts = [(b, y - h / 2), (k, y - h / 2), (t, y), (k, y + h / 2), (b, y + h / 2)]
+            cx, cy = (b + k) / 2, y
+        else:                                    # vertical pentagon
+            b, t = y, y + dy * w
+            k = t - dy * h * 0.5
+            pts = [(x - h / 2, b), (x - h / 2, k), (x, t), (x + h / 2, k), (x + h / 2, b)]
+            cx, cy = x, (b + k) / 2
+        d = "M " + " L ".join(f"{px:.1f},{py:.1f}" for px, py in pts) + " Z"
+        self.add(f'<path d="{d}" fill="#ffffff" stroke="{color}" stroke-width="1.3" '
+                 f'stroke-linejoin="round"/>')
+        self.txt(cx, cy + 3.5, label, size=9.5, weight="bold", anchor="middle",
+                 fill=readable(color))
+        tip = (x + dx * w, y + dy * w)
+        return {"tail": (x, y), "tip": tip}
+
     def plate_hx(self, cx, cy, w=36, h=58, fill="hx"):
         """Plate heat exchanger (legend 'Plate Heat Exchanger'): frame with X."""
         x, y = cx - w / 2, cy - h / 2
@@ -985,7 +1023,9 @@ class PFD:
         return y + h
 
     def legend(self, entries, x, y, size=10):
-        """entries: (label, color, kind) kind = 'line' | 'flag'."""
+        """entries: (label, color, kind) kind = 'line' | 'utility' | 'dashed' | 'flag'.
+        'dashed' is the thin dashed line used for other utilities (fuel gas,
+        nitrogen, instrument air: slate with a lowercase code, no new hue)."""
         cx = x
         for label, color, kind in entries:
             if kind == "flag":
@@ -994,8 +1034,9 @@ class PFD:
                 self.txt(cx + 14, y + 3.3, "n", size=9, weight="bold", anchor="middle")
             else:
                 wd = W_MAIN if kind == "line" else W_MED
+                da = ' stroke-dasharray="6,4"' if kind == "dashed" else ""
                 self.add(f'<line x1="{cx}" y1="{y}" x2="{cx+24}" y2="{y}" stroke="{color}" '
-                         f'stroke-width="{wd}" marker-end="url(#{self.marker(color, 12 if wd >= W_MAIN else 9)})"/>')
+                         f'stroke-width="{wd}"{da} marker-end="url(#{self.marker(color, 12 if wd >= W_MAIN else 9)})"/>')
             self.txt(cx + 38, y + 3.6, label, size=size, fill=SUB)
             cx += 38 + text_width(label, size) + 26
         return cx
@@ -1153,6 +1194,7 @@ class PFD:
     # ================================================================ auto routing
     ROUTE_MARGIN = 14      # px kept clear between a routed line and any symbol
     BEND_COST = 60         # one bend "costs" as much as 60 px of extra pipe
+    HUG_COST = 0.6         # extra cost per px run tight along a symbol (prefer mid-gap)
     _DIR = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
     _OPP = {"up": "down", "down": "up", "left": "right", "right": "left"}
 
@@ -1186,7 +1228,7 @@ class PFD:
         return None
 
     def route(self, a, b, color=PROC, arrow=True, main=True, dash=None,
-              start=None, end=None, via=None):
+              start=None, end=None, via=None, start_run=None, end_run=None):
         """Draw a stream from nozzle a to nozzle b along an automatic orthogonal
         path that keeps ROUTE_MARGIN clear of every symbol, the stream table and
         the title block, uses few bends and avoids running on top of lines
@@ -1195,9 +1237,20 @@ class PFD:
         start / end : side the line leaves a / enters b ('up', 'down', 'left',
                       'right'); inferred from the symbol outline when None.
         via         : optional list of points the line must pass through.
+        start_run / end_run : minimum straight run (px) out of a / into b
+                      before the first / after the last bend, e.g. a run
+                      after a valve before the line turns.
         Draw every symbol first, then route, so the router sees all obstacles."""
         a, b = tuple(a), tuple(b)
-        if not via and self._owner(b)[0] is None and not self._edge_side(b):
+        a0, b0 = a, b
+        if not via:
+            a, b = self._align(a, b, start, end)
+            if self._pinned(a0):
+                a = a0
+            if self._pinned(b0):
+                b = b0
+        if not via and self._owner(b)[0] is None and not self._edge_side(b) \
+                and not self._pinned(b):
             side = start or self._owner(a)[1]       # free end: straighten small offsets
             if side in ("up", "down") and 0 < abs(b[0] - a[0]) <= 40:
                 b = (a[0], b[1])
@@ -1206,6 +1259,8 @@ class PFD:
         legs = [a] + [tuple(v) for v in (via or [])] + [b]
         path = []
         for i in range(len(legs) - 1):
+            self._runs = (start_run if i == 0 else None,
+                          end_run if i == len(legs) - 2 else None)
             seg = self._route_leg(legs[i], legs[i + 1],
                                   start if i == 0 else None,
                                   end if i == len(legs) - 2 else None)
@@ -1213,7 +1268,90 @@ class PFD:
         path = _simplify(path)
         self.stream("M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in path),
                     color=color, arrow=arrow, main=main, dash=dash)
+        if self.wires and self.wires[-1]["pts"][0] == path[0]:
+            self.wires[-1]["routed"] = True
         return path
+
+    MAX_SLIDE = 40         # px a nozzle may slide along a flat side to straighten a line
+
+    def _pinned(self, p, tol=1.5):
+        """A junction dot or the end of a line already drawn: never move it."""
+        if any(abs(p[0] - x) <= tol and abs(p[1] - y) <= tol for x, y in self.junctions):
+            return True
+        return any(abs(p[0] - q[0]) <= tol and abs(p[1] - q[1]) <= tol
+                   for w_ in self.wires for q in (w_["pts"][0], w_["pts"][-1]))
+
+    def _align(self, a, b, start=None, end=None):
+        """If two nozzles face each other but miss by a little, slide one of
+        them along the flat side it sits on so the line becomes straight."""
+        oa, sa = self._owner(a)
+        ob, sb = self._owner(b)
+        sa, sb = start or sa, end or sb
+        if not (sa and sb):
+            return a, b
+        horiz = {sa, sb} == {"left", "right"}
+        vert = {sa, sb} == {"up", "down"}
+        if not (horiz or vert):
+            return self._align_l(a, b, oa, sa, ob, sb)
+        ax = 1 if horiz else 0          # axis that must match (y for horizontal lines)
+        if horiz and not ((sa == "right" and b[0] > a[0]) or (sa == "left" and b[0] < a[0])):
+            return a, b
+        if vert and not ((sa == "down" and b[1] > a[1]) or (sa == "up" and b[1] < a[1])):
+            return a, b
+        gap = b[ax] - a[ax]
+        if gap == 0 or abs(gap) > self.MAX_SLIDE:
+            return a, b
+        if abs(gap) <= 6:                  # hairline miss between fixed nozzles:
+            moved = (b[0], a[1]) if horiz else (a[0], b[1])   # still on the outline
+            return a, moved
+        for o, side, p, q, first in ((oa, sa, a, b, True), (ob, sb, b, a, False)):
+            rule = o and _SLIDE.get(o.get("sym"), {}).get(side)
+            if not rule:
+                continue
+            lo, hi = rule(o["box"])
+            if lo <= q[ax] <= hi:
+                moved = (p[0], q[1]) if horiz else (q[0], p[1])
+                return (moved, b) if first else (a, moved)
+        return a, b
+
+    def _align_l(self, a, b, oa, sa, ob, sb):
+        """Vertical exit into a horizontal entry (or the reverse) needs one bend,
+        unless the exit nozzle sits on the wrong side of the entry stub; then
+        slide the slidable nozzle just past it."""
+        if sa not in self._DIR or sb not in self._DIR:
+            return a, b
+        clear = self.ROUTE_MARGIN + 10
+        for o, side, p, q, other_side, first in ((oa, sa, a, b, sb, True),
+                                                 (ob, sb, b, a, sa, False)):
+            rule = o and _SLIDE.get(o.get("sym"), {}).get(side)
+            if not rule:
+                continue
+            ax = 0 if side in ("up", "down") else 1       # p slides along this axis
+            # the other end's stub points along `other_side`; p must lie beyond it
+            want = q[ax] + self._DIR[other_side][ax] * clear
+            sgn = self._DIR[other_side][ax]
+            if sgn == 0 or (p[ax] - want) * sgn >= 0:
+                continue
+            if abs(p[ax] - want) > self.MAX_SLIDE:
+                continue
+            lo, hi = rule(o["box"])
+            if lo <= want <= hi:
+                moved = (want, p[1]) if ax == 0 else (p[0], want)
+                return (moved, b) if first else (a, moved)
+        return a, b
+
+    def stats(self):
+        """Readability numbers for the routed lines: bends, short zig-zag
+        jogs (inner runs under 30 px) and total length."""
+        routed = [w_["pts"] for w_ in self.wires if w_.get("routed")]
+        bends = sum(len(p) - 2 for p in routed)
+        jogs = sum(1 for p in routed for a_, b_ in zip(p[1:-2], p[2:-1])
+                   if abs(a_[0] - b_[0]) + abs(a_[1] - b_[1]) < 30)
+        length = sum(abs(a_[0] - b_[0]) + abs(a_[1] - b_[1])
+                     for p in routed for a_, b_ in zip(p, p[1:]))
+        straight = sum(1 for p in routed if len(p) == 2)
+        return {"lines": len(routed), "straight": straight, "bends": bends,
+                "jogs": jogs, "length": round(length)}
 
     def _route_leg(self, p, q, sdir, edir):
         for m in (self.ROUTE_MARGIN, self.ROUTE_MARGIN / 2, 3):
@@ -1231,9 +1369,20 @@ class PFD:
             sdir = self._owner(p)[1] or self._edge_side(p)
         if edir is None:
             edir = self._owner(q)[1] or self._edge_side(q)
-        stub = m + 2
-        s = (p[0] + D[sdir][0] * stub, p[1] + D[sdir][1] * stub) if sdir else p
-        t = (q[0] + D[edir][0] * stub, q[1] + D[edir][1] * stub) if edir else q
+        def stub_len(frm, to, side):
+            ahead = (to[0] - frm[0]) * D[side][0] + (to[1] - frm[1]) * D[side][1]
+            return ahead if 4 <= ahead < m + 2 else m + 2   # do not overshoot
+        run_a, run_b = getattr(self, "_runs", (None, None))
+        s = p
+        if sdir:
+            st = stub_len(p, q, sdir) if self._owner(q)[0] is None else m + 2
+            st = max(st, run_a or 0)
+            s = (p[0] + D[sdir][0] * st, p[1] + D[sdir][1] * st)
+        t = q
+        if edir:
+            st = stub_len(q, p, edir) if self._owner(p)[0] is None else m + 2
+            st = max(st, run_b or 0)
+            t = (q[0] + D[edir][0] * st, q[1] + D[edir][1] * st)
         blocks = []
         for o in self.obstacles:
             mm = m if o["kind"] == "eq" else 6
@@ -1276,10 +1425,26 @@ class PFD:
         vcross = {x: sorted(y for y, xa, xb in hseg if xa < x < xb) for x in xs}
         tboxes = [(b[0] - 4, b[1] - 4, b[2] + 4, b[3] + 4)
                   for b in (t_["box"] for t_ in self.texts if not t_["internal"])]
+        eq_blocks = [b for b, o in zip(blocks, self.obstacles) if o["kind"] == "eq"]
+
+        def hugging(a_, b_, horiz):
+            """Length of the segment that runs right along a symbol's clearance
+            edge; lines read better down the middle of the gap."""
+            tot_ = 0.0
+            for bx0, by0, bx1, by1 in eq_blocks:
+                if horiz:
+                    if min(abs(a_[1] - by0), abs(a_[1] - by1)) <= 4:
+                        u, v = sorted((a_[0], b_[0]))
+                        tot_ += max(0.0, min(v, bx1) - max(u, bx0))
+                else:
+                    if min(abs(a_[0] - bx0), abs(a_[0] - bx1)) <= 4:
+                        u, v = sorted((a_[1], b_[1]))
+                        tot_ += max(0.0, min(v, by1) - max(u, by0))
+            return tot_
 
         def cost(a_, b_, horiz):
             L = abs(b_[0] - a_[0]) + abs(b_[1] - a_[1])
-            c = L
+            c = L + self.HUG_COST * hugging(a_, b_, horiz)
             for tb in tboxes:                   # text is soft: avoid, never block
                 if _seg_rect(a_, b_, tb):
                     c += 800
@@ -1349,7 +1514,7 @@ class PFD:
         return None
 
     def leave(self, nozzle, length=110, label=None, sub=None, color=PROC, main=True,
-              side=None, arrow=True):
+              side=None, arrow=True, dash=None):
         """Straight line out of a nozzle in its natural direction (bottom nozzle:
         down, top: up, side: sideways) ending in an arrow and a battery-limit
         label. Use it for products, drains, vents and purges that leave the
@@ -1359,7 +1524,7 @@ class PFD:
         end = (nozzle[0] + dx * length, nozzle[1] + dy * length)
         path = [tuple(nozzle), end]
         self.stream(f"M {nozzle[0]},{nozzle[1]} L {end[0]},{end[1]}", color=color,
-                    main=main, arrow=arrow)
+                    main=main, arrow=arrow, dash=dash)
         if label:
             col = INK if color in (PROC, GAS) else color
             if side == "down":
@@ -1449,6 +1614,8 @@ class PFD:
         labels = [t for t in self.texts if not t["internal"]]
         for k, o in enumerate(self.obstacles):      # symbols / sheet blocks on each other
             for u in self.obstacles[k + 1:]:
+                if o.get("mounted") or u.get("mounted"):
+                    continue                        # a stack stands on its heater
                 if _overlap(_shrink(o["box"], 2), _shrink(u["box"], 2)):
                     issues.append(f"{o['name']} overlaps {u['name']}")
             if not (0 <= o["box"][0] and o["box"][2] <= self.w and
@@ -1487,14 +1654,28 @@ class PFD:
             for t in labels:
                 if _overlap(box, _shrink(t["box"], 1)):
                     issues.append(f"flag {fl['n']} overlaps text '{t['s']}'")
+        for jx, jy in self.junctions:          # a tee needs 2+ lines touching it
+            touching = sum(1 for w_ in self.wires
+                           if any(_dist_seg((jx, jy), a_, b_) <= 1.5
+                                  for a_, b_ in zip(w_["pts"], w_["pts"][1:])))
+            if touching < 2:
+                issues.append(f"junction at ({jx:.0f}, {jy:.0f}) has {touching} line(s) on it")
         crossings = self.crossings()
+        bendy = [(w_["id"], len(w_["pts"]) - 2, w_["pts"][0], w_["pts"][-1])
+                 for w_ in self.wires if w_.get("routed") and len(w_["pts"]) - 2 >= 3]
         if verbose:
-            print(f"QA check: {len(issues)} issue(s), {len(crossings)} line crossing(s)")
+            print(f"QA check: {len(issues)} issue(s), {len(crossings)} line crossing(s), "
+                  f"{len(bendy)} line(s) with 3+ bends")
             for line in issues[:40]:
                 print("  -", line)
             for (i, j, x, y) in crossings[:20]:
                 print(f"  ~ lines {i} and {j} cross at ({x:.0f}, {y:.0f}): fewer crossings "
                       f"read better; try mirror=True / facing on a nearby symbol or move it")
+            for i, n, a_, b_ in bendy:
+                print(f"  ~ line {i} ({a_[0]:.0f},{a_[1]:.0f}) -> ({b_[0]:.0f},{b_[1]:.0f}) has "
+                      f"{n} bends: place the symbol so its nozzle faces the other end "
+                      f"(e.g. a pump below the line it feeds, a drum outlet beyond the "
+                      f"next inlet); some, like a reactor top fed from below, are unavoidable")
         return issues
 
     def crossings(self):
@@ -1617,7 +1798,32 @@ _FOOTPRINT = {
     "fan": lambda a, r: (a["cx"] - a["r"], a["cy"] - a["r"], a["cx"] + a["r"],
                          a["cy"] + a["r"] + (42 if a["driver"] else 0)),
     "place_symbol": lambda a, r: (a["x"], a["y"], a["x"] + a["size"], a["y"] + a["size"]),
+    "connector": lambda a, r: (min(r["tail"][0], r["tip"][0]) - (a["h"] / 2 if r["tail"][0] == r["tip"][0] else 0),
+                               min(r["tail"][1], r["tip"][1]) - (a["h"] / 2 if r["tail"][1] == r["tip"][1] else 0),
+                               max(r["tail"][0], r["tip"][0]) + (a["h"] / 2 if r["tail"][0] == r["tip"][0] else 0),
+                               max(r["tail"][1], r["tip"][1]) + (a["h"] / 2 if r["tail"][1] == r["tip"][1] else 0)),
+    "stack": lambda a, r: (a["x"] - a["w"] / 2 - 3, a["top"], a["x"] + a["w"] / 2 + 3, a["bottom"]),
 }
+_MOUNTED = {"stack"}     # drawn on top of another symbol on purpose
+
+# Sides along which a nozzle may slide (by at most MAX_SLIDE) so that a line
+# runs straight instead of making a small Z: the flat part of the outline
+# only, never a head, a circle or a fixed nozzle (pumps, compressors, hx,
+# kettle, column top/bottom). Returns the allowed (lo, hi) along the side.
+_SLIDE = {
+    "drum_h": {"up": lambda b: (b[0] + (b[3] - b[1]) / 4 + 8, b[2] - (b[3] - b[1]) / 4 - 8),
+               "down": lambda b: (b[0] + (b[3] - b[1]) / 4 + 8, b[2] - (b[3] - b[1]) / 4 - 8)},
+    "shell_tube": {"up": lambda b: (b[0] + 0.55 * (b[3] - b[1]) + 6, b[2] - 0.55 * (b[3] - b[1]) - 6),
+                   "down": lambda b: (b[0] + 0.55 * (b[3] - b[1]) + 6, b[2] - 0.55 * (b[3] - b[1]) - 6)},
+    "column": {"left": lambda b: (b[1] + (b[2] - b[0]) / 4 + 14, b[3] - (b[2] - b[0]) / 4 - 14),
+               "right": lambda b: (b[1] + (b[2] - b[0]) / 4 + 14, b[3] - (b[2] - b[0]) / 4 - 14)},
+    "fired_heater": {"left": lambda b: (b[1] + 0.35 * (b[3] - b[1]) + 6, b[3] - 8),
+                     "right": lambda b: (b[1] + 0.35 * (b[3] - b[1]) + 6, b[3] - 8)},
+}
+_SLIDE["vessel_v"] = _SLIDE["column"]
+_SLIDE["tank"] = _SLIDE["column"]
+_SLIDE["scrubber"] = _SLIDE["column"]
+
 _SHEET_BLOCKS = {
     "stream_table": lambda s, a, r: (a["x0"], a["y"], a["x1"] or s.w - 40, r),
     "title_block": lambda s, a, r: (s.w - 40 - a["w"], r, s.w - 40, s.h - 40),
@@ -1658,7 +1864,8 @@ def _register_footprints():
                 if mirror and kind == "eq":
                     res = self._mirror(start, box[0] + box[2], res)
                 label = name if kind == "furn" else f"{name} at ({box[0]:.0f}, {box[1]:.0f})"
-                self.obstacles.append({"box": box, "name": label, "kind": kind})
+                self.obstacles.append({"box": box, "name": label, "kind": kind,
+                                       "sym": name, "mounted": name in _MOUNTED})
                 if isinstance(res, dict):
                     res["box"] = box             # for tag_auto()
             return res

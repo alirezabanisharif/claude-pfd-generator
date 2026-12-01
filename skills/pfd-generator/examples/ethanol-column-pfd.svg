@@ -66,10 +66,10 @@
 <rect x="760" y="157" width="140" height="28" fill="#b7d7fe" fill-opacity="0.8" clip-path="url(#drumclip1)"/>
 <line x1="763" y1="157" x2="897" y2="157" stroke="#2349ac" stroke-width="1" stroke-dasharray="5,3" clip-path="url(#drumclip1)"/>
 <path d="M 777.5,115 L 882.5,115 A 17.5 35.0 0 0 1 882.5,185 L 777.5,185 A 17.5 35.0 0 0 1 777.5,115 Z" fill="none" stroke="#404d60" stroke-width="1.5"/>
-<path d="M 704.7,322.95 L 735.3,322.95 L 729.35,310.2 L 710.65,310.2 Z" fill="#9ba4b0"/>
-<rect x="703" y="274" width="9" height="20.9" fill="url(#g_rot)" stroke="#404d60" stroke-width="1.5"/>
-<circle cx="720" cy="300" r="17" fill="url(#gr_rot)" stroke="#404d60" stroke-width="1.5"/>
-<circle cx="720" cy="300" r="4.760000000000001" fill="none" stroke="#404d60" stroke-width="1.1"/>
+<path d="M 704.7,382.95 L 735.3,382.95 L 729.35,370.2 L 710.65,370.2 Z" fill="#9ba4b0"/>
+<rect x="703" y="334" width="9" height="20.9" fill="url(#g_rot)" stroke="#404d60" stroke-width="1.5"/>
+<circle cx="720" cy="360" r="17" fill="url(#gr_rot)" stroke="#404d60" stroke-width="1.5"/>
+<circle cx="720" cy="360" r="4.760000000000001" fill="none" stroke="#404d60" stroke-width="1.1"/>
 <clipPath id="kclip2"><path d="M 606,772.0 L 645.0,772.0 L 667.5,760.0 L 736.5,760.0 A 13.5 30.0 0 0 1 736.5,820.0 L 667.5,820.0 L 645.0,808.0 L 606,808.0 A 6 18.0 0 0 1 606,772.0 Z"/></clipPath>
 <path d="M 606,772.0 L 645.0,772.0 L 667.5,760.0 L 736.5,760.0 A 13.5 30.0 0 0 1 736.5,820.0 L 667.5,820.0 L 645.0,808.0 L 606,808.0 A 6 18.0 0 0 1 606,772.0 Z" fill="url(#gh_hx)" stroke="#404d60" stroke-width="1.5"/>
 <rect x="645.0" y="782.5" width="150" height="60" fill="#b7d7fe" fill-opacity="0.8" clip-path="url(#kclip2)"/>
@@ -86,22 +86,22 @@
 <text x="48" y="464" font-size="9.5" font-weight="normal" fill="#606e84" text-anchor="start">20 wt% ethanol, ex storage</text>
 <text x="1414" y="370" font-size="11" font-weight="600" fill="#1c2637" text-anchor="end">Distillate</text>
 <text x="1414" y="384" font-size="9.5" font-weight="normal" fill="#606e84" text-anchor="end">90 wt% ethanol</text>
-<text x="1414" y="910" font-size="11" font-weight="600" fill="#1c2637" text-anchor="end">Bottoms</text>
-<text x="1414" y="924" font-size="9.5" font-weight="normal" fill="#606e84" text-anchor="end">stripped water, to WWT</text>
+<text x="1414" y="770" font-size="11" font-weight="600" fill="#1c2637" text-anchor="end">Bottoms</text>
+<text x="1414" y="784" font-size="9.5" font-weight="normal" fill="#606e84" text-anchor="end">stripped water, to WWT</text>
 <defs><marker id="a2f436d12" viewBox="0 0 10 10" refX="3" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0.6 L 10,5 L 0,9.4 L 3,5 Z" fill="#2f436d" stroke="#2f436d" stroke-width="0.4" stroke-linejoin="round"/></marker></defs>
 <path d="M 40.00,480.00 L 174.60,480.00" fill="none" stroke="#2f436d" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2f436d12)"/>
-<path d="M 212.50,454.00 L 212.50,446.00 Q 212.50,438.00 220.50,438.00 L 396.00,438.00 Q 404.00,438.00 404.00,446.00 L 404.00,466.20 Q 404.00,470.00 407.80,470.00 L 411.60,470.00" fill="none" stroke="#2f436d" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2f436d12)"/>
+<path d="M 212.50,454.00 L 212.50,438.00 Q 212.50,430.00 220.50,430.00 L 411.60,430.00" fill="none" stroke="#2f436d" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2f436d12)"/>
 <defs><marker id="a2a8a3e12" viewBox="0 0 10 10" refX="3" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0.6 L 10,5 L 0,9.4 L 3,5 Z" fill="#2a8a3e" stroke="#2a8a3e" stroke-width="0.4" stroke-linejoin="round"/></marker></defs>
 <path d="M 465.00,260.00 L 465.00,158.00 Q 465.00,150.00 473.00,150.00 L 609.60,150.00" fill="none" stroke="#2a8a3e" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2a8a3e12)"/>
 <defs><marker id="a2349ac12" viewBox="0 0 10 10" refX="3" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0.6 L 10,5 L 0,9.4 L 3,5 Z" fill="#2349ac" stroke="#2349ac" stroke-width="0.4" stroke-linejoin="round"/></marker></defs>
 <path d="M 662.00,150.00 L 751.60,150.00" fill="none" stroke="#2349ac" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2349ac12)"/>
-<path d="M 802.00,185.00 L 802.00,292.00 Q 802.00,300.00 794.00,300.00 L 745.40,300.00" fill="none" stroke="#2349ac" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2349ac12)"/>
-<path d="M 707.50,274.00 L 707.50,266.00 Q 707.50,258.00 699.50,258.00 L 534.00,258.00 Q 526.00,258.00 526.00,266.00 L 526.00,296.20 Q 526.00,300.00 522.20,300.00 L 518.40,300.00" fill="none" stroke="#2349ac" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2349ac12)"/>
+<path d="M 802.00,185.00 L 802.00,352.00 Q 802.00,360.00 794.00,360.00 L 745.40,360.00" fill="none" stroke="#2349ac" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2349ac12)"/>
+<path d="M 707.50,334.00 L 707.50,308.00 Q 707.50,300.00 699.50,300.00 L 518.40,300.00" fill="none" stroke="#2349ac" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2349ac12)"/>
 <path d="M 872.00,185.00 L 872.00,392.00 Q 872.00,400.00 880.00,400.00 L 1401.60,400.00" fill="none" stroke="#2f436d" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2f436d12)"/>
 <path d="M 465.00,700.00 L 465.00,828.00 Q 465.00,836.00 473.00,836.00 L 678.70,836.00 Q 682.50,836.00 682.50,832.20 L 682.50,828.40" fill="none" stroke="#2349ac" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2349ac12)"/>
 <path d="M 693.00,760.00 L 693.00,668.00 Q 693.00,660.00 685.00,660.00 L 518.40,660.00" fill="none" stroke="#2a8a3e" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2a8a3e12)"/>
 <path d="M 727.50,820.00 L 727.50,852.00 Q 727.50,860.00 735.50,860.00 L 874.60,860.00" fill="none" stroke="#2349ac" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2349ac12)"/>
-<path d="M 912.50,834.00 L 912.50,826.00 Q 912.50,818.00 920.50,818.00 L 1154.50,818.00 Q 1162.50,818.00 1162.50,826.00 L 1162.50,932.00 Q 1162.50,940.00 1170.50,940.00 L 1401.60,940.00" fill="none" stroke="#2349ac" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2349ac12)"/>
+<path d="M 912.50,834.00 L 912.50,808.00 Q 912.50,800.00 920.50,800.00 L 1401.60,800.00" fill="none" stroke="#2349ac" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2349ac12)"/>
 <defs><marker id="a0284c79" viewBox="0 0 10 10" refX="3" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0,0.6 L 10,5 L 0,9.4 L 3,5 Z" fill="#0284c7" stroke="#0284c7" stroke-width="0.4" stroke-linejoin="round"/></marker></defs>
 <path d="M 640.00,80.00 L 640.00,121.70" fill="none" stroke="#0284c7" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a0284c79)"/>
 <path d="M 640.00,172.00 L 640.00,208.70" fill="none" stroke="#0284c7" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a0284c79)"/>
@@ -114,32 +114,32 @@
 <text x="536" y="808.0" font-size="10" font-weight="bold" fill="#bf3c0e" text-anchor="end" font-style="italic">cond</text>
 <path d="M 111.5,469.0 L 122.5,480.0 L 111.5,491.0 L 100.5,480.0 Z" fill="#ffffff" stroke="#2f436d" stroke-width="1.3"/>
 <text x="111.5" y="483.3" font-size="9.5" font-weight="bold" fill="#2f436d" text-anchor="middle">1</text>
-<path d="M 308.2,427.0 L 319.2,438.0 L 308.2,449.0 L 297.2,438.0 Z" fill="#ffffff" stroke="#2f436d" stroke-width="1.3"/>
-<text x="308.2" y="441.3" font-size="9.5" font-weight="bold" fill="#2f436d" text-anchor="middle">2</text>
+<path d="M 316.2,419.0 L 327.2,430.0 L 316.2,441.0 L 305.2,430.0 Z" fill="#ffffff" stroke="#2f436d" stroke-width="1.3"/>
+<text x="316.2" y="433.3" font-size="9.5" font-weight="bold" fill="#2f436d" text-anchor="middle">2</text>
 <path d="M 541.5,139.0 L 552.5,150.0 L 541.5,161.0 L 530.5,150.0 Z" fill="#ffffff" stroke="#2a8a3e" stroke-width="1.3"/>
 <text x="541.5" y="153.3" font-size="9.5" font-weight="bold" fill="#2a8a3e" text-anchor="middle">3</text>
 <path d="M 711.0,139.0 L 722.0,150.0 L 711.0,161.0 L 700.0,150.0 Z" fill="#ffffff" stroke="#2349ac" stroke-width="1.3"/>
 <text x="711.0" y="153.3" font-size="9.5" font-weight="bold" fill="#2349ac" text-anchor="middle">4</text>
-<path d="M 616.8,247.0 L 627.8,258.0 L 616.8,269.0 L 605.8,258.0 Z" fill="#ffffff" stroke="#2349ac" stroke-width="1.3"/>
-<text x="616.8" y="261.3" font-size="9.5" font-weight="bold" fill="#2349ac" text-anchor="middle">5</text>
+<path d="M 608.8,289.0 L 619.8,300.0 L 608.8,311.0 L 597.8,300.0 Z" fill="#ffffff" stroke="#2349ac" stroke-width="1.3"/>
+<text x="608.8" y="303.3" font-size="9.5" font-weight="bold" fill="#2349ac" text-anchor="middle">5</text>
 <path d="M 1141.0,389.0 L 1152.0,400.0 L 1141.0,411.0 L 1130.0,400.0 Z" fill="#ffffff" stroke="#2f436d" stroke-width="1.3"/>
 <text x="1141.0" y="403.3" font-size="9.5" font-weight="bold" fill="#2f436d" text-anchor="middle">6</text>
 <path d="M 573.8,825.0 L 584.8,836.0 L 573.8,847.0 L 562.8,836.0 Z" fill="#ffffff" stroke="#2349ac" stroke-width="1.3"/>
 <text x="573.8" y="839.3" font-size="9.5" font-weight="bold" fill="#2349ac" text-anchor="middle">7</text>
-<path d="M 1037.5,807.0 L 1048.5,818.0 L 1037.5,829.0 L 1026.5,818.0 Z" fill="#ffffff" stroke="#2349ac" stroke-width="1.3"/>
-<text x="1037.5" y="821.3" font-size="9.5" font-weight="bold" fill="#2349ac" text-anchor="middle">8</text>
+<path d="M 1161.2,789.0 L 1172.2,800.0 L 1161.2,811.0 L 1150.2,800.0 Z" fill="#ffffff" stroke="#2349ac" stroke-width="1.3"/>
+<text x="1161.2" y="803.3" font-size="9.5" font-weight="bold" fill="#2349ac" text-anchor="middle">8</text>
 <text x="200.0" y="520.95" font-size="11.5" font-weight="600" fill="#1c2637" text-anchor="middle">P-101</text>
 <text x="200.0" y="534.95" font-size="9.5" font-weight="normal" fill="#606e84" text-anchor="middle">Feed pump</text>
-<text x="520.0" y="469.0" font-size="11.5" font-weight="600" fill="#1c2637" text-anchor="start">C-101</text>
-<text x="520.0" y="483.0" font-size="9.5" font-weight="normal" fill="#606e84" text-anchor="start">Distillation column</text>
-<text x="520.0" y="496.0" font-size="9" font-weight="normal" fill="#107865" text-anchor="start">18 trays</text>
+<text x="410.0" y="469.0" font-size="11.5" font-weight="600" fill="#1c2637" text-anchor="end">C-101</text>
+<text x="410.0" y="483.0" font-size="9.5" font-weight="normal" fill="#606e84" text-anchor="end">Distillation column</text>
+<text x="410.0" y="496.0" font-size="9" font-weight="normal" fill="#107865" text-anchor="end">18 trays</text>
 <text x="608.0" y="175.0" font-size="11.5" font-weight="600" fill="#1c2637" text-anchor="end">E-101</text>
 <text x="608.0" y="189.0" font-size="9.5" font-weight="normal" fill="#606e84" text-anchor="end">Overhead condenser</text>
 <text x="608.0" y="202.0" font-size="9" font-weight="normal" fill="#107865" text-anchor="end">2.11 MW</text>
 <text x="830.0" y="92.0" font-size="11.5" font-weight="600" fill="#1c2637" text-anchor="middle">V-101</text>
 <text x="830.0" y="106.0" font-size="9.5" font-weight="normal" fill="#606e84" text-anchor="middle">Reflux drum</text>
-<text x="720.0" y="340.95" font-size="11.5" font-weight="600" fill="#1c2637" text-anchor="middle">P-102</text>
-<text x="720.0" y="354.95" font-size="9.5" font-weight="normal" fill="#606e84" text-anchor="middle">Reflux pump</text>
+<text x="720.0" y="400.95" font-size="11.5" font-weight="600" fill="#1c2637" text-anchor="middle">P-102</text>
+<text x="720.0" y="414.95" font-size="9.5" font-weight="normal" fill="#606e84" text-anchor="middle">Reflux pump</text>
 <text x="760.0" y="779.0" font-size="11.5" font-weight="600" fill="#1c2637" text-anchor="start">E-102</text>
 <text x="760.0" y="793.0" font-size="9.5" font-weight="normal" fill="#606e84" text-anchor="start">Reboiler</text>
 <text x="760.0" y="806.0" font-size="9" font-weight="normal" fill="#107865" text-anchor="start">2.28 MW</text>

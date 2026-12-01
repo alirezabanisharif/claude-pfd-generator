@@ -16,7 +16,7 @@ A [Claude skill](https://code.claude.com/docs/en/skills) that turns a process de
 
 *MEA post-combustion CO₂ capture unit. [SVG](skills/pfd-generator/examples/co2-capture-unit-pfd.svg) · [PDF](skills/pfd-generator/examples/co2-capture-unit-pfd.pdf) · [Script](skills/pfd-generator/examples/build_co2_capture_pfd.py)*
 
-Shortest starting point: a single ethanol-water column ([PNG](skills/pfd-generator/examples/ethanol-column-pfd.png) · [Script](skills/pfd-generator/examples/build_ethanol_column_pfd.py)).
+Also included: a TEG gas dehydration unit ([PNG](skills/pfd-generator/examples/teg-dehydration-pfd.png) · [Script](skills/pfd-generator/examples/build_teg_dehydration_pfd.py)). Shortest starting point: a single ethanol-water column ([PNG](skills/pfd-generator/examples/ethanol-column-pfd.png) · [Script](skills/pfd-generator/examples/build_ethanol_column_pfd.py)).
 
 ## Features
 
@@ -27,6 +27,7 @@ Shortest starting point: a single ethanol-water column ([PNG](skills/pfd-generat
 - Automatic routing: lines keep clear of equipment, text and each other; stream numbers and tags placed in free space
 - Built-in QA check: reports every line through a symbol, text collision, misplaced flag and line crossing
 - Any symbol can be mirrored (`mirror=True`) to untangle lines; a full unit builds and exports in under a second
+- Straight, readable lines: near-aligned nozzles are snapped straight, no zig-zag jogs, and the check reports any line with 3 or more bends
 - ISO 10628-1 line widths and ISO 10628-2 equipment shapes
 - ISO 7200 title block with your company logo, revision table, created/approved by, sheet number
 - 117-icon equipment library with named connection ports
