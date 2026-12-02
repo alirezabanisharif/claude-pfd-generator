@@ -166,7 +166,8 @@ class PFD:
         self.obstacles = []    # {"box": (x0, y0, x1, y1), "name", "kind": eq|furn}
         self.wires = []        # {"pts": [(x, y), ...], "id"}
         self.texts = []        # {"box", "s", "internal"}
-        self.flags = []        # {"x", "y", "n"}
+        self.flags = []
+        self.end_labels = []
         self.junctions = []    # (x, y) tee dots
         self._depth = 0        # > 0 while inside a symbol / furniture method
         self.o = [
@@ -426,11 +427,43 @@ class PFD:
             self.flags.append({"x": x, "y": y, "n": n, "s": s})
 
     def end_label(self, x, y, text, anchor="start", color=INK, sub=None):
-        """Battery-limit label at the end of an arrow."""
+        """Battery-limit label at the end of an arrow. Prefer label_end(path,
+        ...), which places it on the line for you; QA reports an end label
+        that does not sit on (just above or below) a line end."""
         k = self.ts
+        n0 = len(self.texts)
         self.txt(x, y + 4 * k, text, size=11, weight="600", anchor=anchor, fill=color)
         if sub:
             self.txt(x, y + 18 * k, sub, size=9.5, anchor=anchor, fill=SUB)
+        bs = [t["box"] for t in self.texts[n0:]]
+        self.end_labels.append({"s": text, "box": (min(b[0] for b in bs), min(b[1] for b in bs),
+                                                    max(b[2] for b in bs), max(b[3] for b in bs))})
+
+    def label_end(self, path, text, sub=None, color=INK, end="auto"):
+        """Put a battery-limit label right on a line's open end: just above
+        a horizontal end (left- or right-aligned to the sheet edge side), or
+        beside a vertical end. end: 'start', 'end' or 'auto' (the end nearer
+        the sheet edge)."""
+        k = self.ts
+        a, b = path[0], path[-1]
+        if end == "auto":
+            edge = lambda p: min(p[0], self.w - p[0], p[1], self.h - p[1])
+            end = "start" if edge(a) <= edge(b) else "end"
+        p, q = (path[0], path[1]) if end == "start" else (path[-1], path[-2])
+        lines = 1 + bool(sub)
+        if abs(p[1] - q[1]) < 0.5:                    # horizontal end: text above the line,
+            # lifted just clear of a stream flag so the flag can sit under it
+            y = p[1] - 15 * k - 3 - (18 * k if sub else 4 * k) - 3 * k
+            if p[0] < q[0]:
+                self.end_label(p[0] + 4, y, text, "start", color, sub)
+            else:
+                self.end_label(p[0] - 4, y, text, "end", color, sub)
+        else:                                         # vertical end: text beyond the tip
+            if p[1] < q[1]:
+                y = p[1] - 8 * k - (18 * k if sub else 4 * k) - 4 * k
+            else:
+                y = p[1] + 14 * k
+            self.end_label(p[0], y, text, "middle", color, sub)
 
     def util_label(self, x, y, text, color=CW, anchor="middle"):
         """Short utility code next to a utility stub: cw, cwr, lps, mps, cond."""
@@ -1645,14 +1678,15 @@ class PFD:
         straight run that does not collide with a symbol, text or other flag."""
         segs = sorted(zip(path, path[1:]),
                       key=lambda ab: -(abs(ab[1][0] - ab[0][0]) + abs(ab[1][1] - ab[0][1])))
+        r = 14 * self.ts                              # flag half-size + a little air
         for (x1, y1), (x2, y2) in segs:
-            for f in (0.5, 0.3, 0.7, 0.2, 0.8):
+            for f in (0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88):
                 x, y = x1 + (x2 - x1) * f, y1 + (y2 - y1) * f
-                box = (x - 13, y - 13, x + 13, y + 13)
+                box = (x - r, y - r, x + r, y + r)
                 if (not any(_overlap(box, o["box"]) for o in self.obstacles)
                         and not any(_overlap(box, t["box"]) for t in self.texts
                                     if not t["internal"])
-                        and not any(abs(fl["x"] - x) < 30 and abs(fl["y"] - y) < 30
+                        and not any(abs(fl["x"] - x) < 2.2 * r and abs(fl["y"] - y) < 2.2 * r
                                     for fl in self.flags)):
                     self.flag(round(x, 1), round(y, 1), n, color=color)
                     return (x, y)
@@ -1753,6 +1787,29 @@ class PFD:
             for u in labels[k + 1:]:
                 if _overlap(_shrink(t["box"], 1), _shrink(u["box"], 1)):
                     issues.append(f"text '{t['s']}' overlaps text '{u['s']}'")
+        tol = 22 * self.ts
+        ends = []
+        for w_ in self.wires:
+            if len(w_["pts"]) > 1:
+                ends.append((w_["pts"][0], w_["pts"][1]))
+                ends.append((w_["pts"][-1], w_["pts"][-2]))
+        for el in self.end_labels:
+            x0, y0, x1, y1 = el["box"]
+            ok = False
+            for p, q in ends:
+                if abs(p[1] - q[1]) < 0.5:            # horizontal end segment
+                    lo, hi = min(p[0], q[0]), max(p[0], q[0])
+                    cover = min(hi, x1) - max(lo, x0)
+                    near = (0 <= p[1] - y1 <= tol) or (0 <= y0 - p[1] <= tol)
+                    if near and cover >= 0.5 * (x1 - x0) and (x0 - tol <= p[0] <= x1 + tol):
+                        ok = True
+                elif x0 - tol <= p[0] <= x1 + tol and (0 <= y0 - p[1] <= tol or 0 <= p[1] - y1 <= tol):
+                    ok = True                         # tip of a vertical arrow
+                if ok:
+                    break
+            if not ok:
+                issues.append(f"end label '{el['s']}' is not on its line end "
+                              f"(use label_end(path, ...))")
         for fl in self.flags:
             x, y, s = fl["x"], fl["y"], fl["s"]
             on_line = any(_dist_seg((x, y), a_, b_) < 3

@@ -91,7 +91,7 @@ d.sheet_title("TEG GAS DEHYDRATION UNIT 200",
 # (straight across the still top), flash drum, filters and lean/rich
 # exchanger into the still; lean glycol returns along the top to the
 # contactor's top tray. Still column stands on a direct-fired reboiler.
-v201 = d.vessel_v(150, 440, 80, 220, level=605, demister=True)
+v201 = d.vessel_v(230, 440, 80, 220, level=605, demister=True)
 t201 = d.column(400, 250, 100, 480, kind="trays", trays=8)
 e201 = d.air_cooler(580, 140, 110)
 t202 = d.column(1080, 300, 80, 260, kind="packed", beds=1)
@@ -104,10 +104,10 @@ e202 = d.shell_tube(1280, 690, 210, 46)
 p201 = d.pump(1610, 860)
 
 # ---------------------------------------------------------------- battery-limit labels
-d.end_label(48, 404, "Wet gas", sub="5 MMSCMD, 70 bar")
 
 # ---------------------------------------------------------------- process streams
 s1 = d.route((40, 510), (v201["left"], 510), color=FEED_GAS)
+d.label_end(s1, "Wet gas", sub="5 MMSCMD, 70 bar")
 s2 = d.leave(v201["bottom"], 100, "Free liquids", "to closed drain", main=False)
 s3 = d.route(v201["top"], (t201["left"], 680), color=GAS)
 s4 = d.leave(t201["top"], 110, "Dry gas", "to sales, 65 mg/Sm\u00b3 water", color=FEED_GAS)

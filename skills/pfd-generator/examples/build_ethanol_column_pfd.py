@@ -76,12 +76,12 @@ e102 = d.kettle(600, 760, 150, 60)
 p103 = d.pump(900, 860)
 
 # battery-limit labels first, so the router keeps lines off them
-d.end_label(48, 420, "Feed", sub="20 wt% ethanol")
 d.end_label(1414, 366, "Distillate", anchor="end", sub="90 wt% ethanol")
 d.end_label(1414, 766, "Bottoms", anchor="end", sub="stripped water, to WWT")
 
 # ---------------------------------------------------------------- process streams
 s1 = d.route((40, 480), p101["suction"], color=FEED_LIQ)
+d.label_end(s1, "Feed", sub="20 wt% ethanol")
 s2 = d.route(p101["outlet"], (t101["left"], 470), color=FEED_LIQ)
 s3 = d.route(t101["top"], e101["left"], color=GAS)
 s4 = d.route(e101["right"], v101["left"])

@@ -82,14 +82,14 @@
 <rect x="908" y="834" width="9" height="20.9" fill="url(#g_rot)" stroke="#404d60" stroke-width="1.5"/>
 <circle cx="900" cy="860" r="17" fill="url(#gr_rot)" stroke="#404d60" stroke-width="1.5"/>
 <circle cx="900" cy="860" r="4.760000000000001" fill="none" stroke="#404d60" stroke-width="1.1"/>
-<text x="48" y="425.39622641509436" font-size="14.839622641509434" font-weight="600" fill="#1c2637" text-anchor="start">Feed</text>
-<text x="48" y="444.2830188679245" font-size="12.816037735849058" font-weight="normal" fill="#606e84" text-anchor="start">20 wt% ethanol</text>
 <text x="1414" y="371.39622641509436" font-size="14.839622641509434" font-weight="600" fill="#1c2637" text-anchor="end">Distillate</text>
 <text x="1414" y="390.2830188679245" font-size="12.816037735849058" font-weight="normal" fill="#606e84" text-anchor="end">90 wt% ethanol</text>
 <text x="1414" y="771.3962264150944" font-size="14.839622641509434" font-weight="600" fill="#1c2637" text-anchor="end">Bottoms</text>
 <text x="1414" y="790.2830188679245" font-size="12.816037735849058" font-weight="normal" fill="#606e84" text-anchor="end">stripped water, to WWT</text>
 <defs><marker id="a2f436d12" viewBox="0 0 10 10" refX="3" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0.6 L 10,5 L 0,9.4 L 3,5 Z" fill="#2f436d" stroke="#2f436d" stroke-width="0.4" stroke-linejoin="round"/></marker></defs>
 <path d="M 40.00,480.00 L 174.60,480.00" fill="none" stroke="#2f436d" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2f436d12)"/>
+<text x="44" y="433.8301886792453" font-size="14.839622641509434" font-weight="600" fill="#1c2637" text-anchor="start">Feed</text>
+<text x="44" y="452.71698113207543" font-size="12.816037735849058" font-weight="normal" fill="#606e84" text-anchor="start">20 wt% ethanol</text>
 <path d="M 212.50,454.00 L 212.50,438.00 Q 212.50,430.00 220.50,430.00 L 411.60,430.00" fill="none" stroke="#2f436d" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2f436d12)"/>
 <defs><marker id="a2a8a3e12" viewBox="0 0 10 10" refX="3" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0.6 L 10,5 L 0,9.4 L 3,5 Z" fill="#2a8a3e" stroke="#2a8a3e" stroke-width="0.4" stroke-linejoin="round"/></marker></defs>
 <path d="M 465.00,260.00 L 465.00,158.00 Q 465.00,150.00 473.00,150.00 L 609.60,150.00" fill="none" stroke="#2a8a3e" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2a8a3e12)"/>
