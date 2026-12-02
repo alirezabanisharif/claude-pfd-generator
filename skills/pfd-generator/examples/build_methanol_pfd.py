@@ -127,7 +127,7 @@ def fmt(v):
 
 
 # =============================================================== drawing
-W, H = 2500, 1560
+W, H = 2500, 1660
 d = PFD(W, H)
 d.sheet_title("METHANOL SYNTHESIS UNIT 400",
               "Steam reforming  |  Synthesis loop with recycle & purge  |  "
@@ -152,11 +152,11 @@ e405 = d.kettle(2210, 790, 150, 60)
 p403 = d.pump(2390, 960)
 
 # ---------------------------------------------------------------- battery-limit labels
-d.end_label(48, 326, "Natural gas", sub="ex battery limit")
+d.end_label(48, 330, "Natural gas")
 d.end_label(164, 140, "Process steam")
 d.end_label(1730, 52, "Purge gas", sub="to reformer fuel header")
 d.end_label(W - 44, 366, "Methanol product", anchor="end", sub="99.9 wt% to storage")
-d.end_label(W - 44, 886, "Water", anchor="end", sub="to WWT")
+d.end_label(W - 44, 868, "Water", anchor="end", sub="to WWT")
 
 # ---------------------------------------------------------------- process streams
 J0, J1, J2 = (150, h401["inlet"][1]), (1000, e402["left"][1]), (1715, 340)
@@ -262,7 +262,22 @@ def row(f):
     return [f(n) for n in cols]
 
 
-d.stream_table([
+NOTES = [
+    f"1. 20 t/h methanol product; natural gas feed {F_NG*MW['ch4']/1000:.1f} t/h; "
+    f"steam:carbon {SC:.1f} mol/mol; 90 % per-pass CH₄ conversion.",
+    "2. CO2 hydrogenation to methanol is neglected (simplified balance); CO2 passes the "
+    "loop as an inert, as CH4 does. Crude methanol assay 97/3 wt% MeOH/H2O.",
+    "3. Stream table is computed from the stated basis; mass balance closes around "
+    "every unit (reformer, reactor, separator, loop, column). Illustrative, not a "
+    "simulation.",
+    "4. Conceptual PFD: relief, isolation & drain valves, instrumentation, spare "
+    "pumps (A/B) and the reformer convection/stack train are not shown.",
+]
+LEGEND = [("Process", PROC, "line"), ("Gas / vapour", GAS, "line"),
+          ("Feed / product", FEED_LIQ, "line"), ("Gas feed / product", FEED_GAS, "line"),
+          ("Steam", STEAM, "utility"), ("Cooling water", CW, "utility"),
+          ("Stream no.", PROC, "flag")]
+tbl_end = d.stream_table([
     ("Stream", [str(n) for n in cols]),
     ("Temperature (°C)", row(lambda n: f"{T_C[n]}")),
     ("Pressure (bar a)", row(lambda n: f"{P_B[n]:.1f}")),
@@ -274,25 +289,12 @@ d.stream_table([
     ("H₂ (t/h)", row(lambda n: fmt(STREAMC[n]["h2"] * MW["h2"] / 1000))),
     ("MeOH (t/h)", row(lambda n: fmt(STREAMC[n]["meoh"] * MW["meoh"] / 1000))),
     ("H₂O (t/h)", row(lambda n: fmt(STREAMC[n]["h2o"] * MW["h2o"] / 1000))),
-], y=1110, row_h=17, label_w=145, size=8.7)
+], y=d.table_y(11, notes=NOTES, legend=LEGEND), label_w=145)
 
 # ---------------------------------------------------------------- footer
-d.notes(40, 1330, "DESIGN BASIS & NOTES", [
-    f"1. 20 t/h methanol product; natural gas feed {F_NG*MW['ch4']/1000:.1f} t/h; "
-    f"steam:carbon {SC:.1f} mol/mol; 90 % per-pass CH₄ conversion.",
-    "2. CO2 hydrogenation to methanol is neglected (simplified balance); CO2 passes the "
-    "loop as an inert, as CH4 does. Crude methanol assay 97/3 wt% MeOH/H2O.",
-    "3. Stream table is computed from the stated basis; mass balance closes around "
-    "every unit (reformer, reactor, separator, loop, column). Illustrative, not a "
-    "simulation.",
-    "4. Conceptual PFD: relief, isolation & drain valves, instrumentation, spare "
-    "pumps (A/B) and the reformer convection/stack train are not shown.",
-])
-d.legend([("Process", PROC, "line"), ("Gas / vapour", GAS, "line"),
-          ("Feed / product", FEED_LIQ, "line"), ("Gas feed / product", FEED_GAS, "line"),
-          ("Steam", STEAM, "utility"), ("Cooling water", CW, "utility"),
-          ("Stream no.", PROC, "flag")],
-         x=40, y=H - 50, size=9.5)
+d.notes(40, tbl_end + 36 * d.ts, "DESIGN BASIS & NOTES", NOTES)
+d.legend(LEGEND,
+         x=40, y=H - 50)
 d.title_block("METHANOL SYNTHESIS UNIT 400",
               subtitle="Natural gas to methanol",
               dwg_no="PFD-400-001", rev="A", date="2026-11-30")

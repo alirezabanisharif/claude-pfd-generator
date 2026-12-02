@@ -60,9 +60,9 @@ Q_REB = Q_COND * 1.08 / 1000                                       # MW
 Q_COND = Q_COND / 1000                                             # MW
 
 # =============================================================== drawing
-W, H = 1450, 1360
+W, H = 1450, 1430
 d = PFD(W, H)
-d.sheet_title("ETHANOL-WATER DISTILLATION, COLUMN C-101",
+d.sheet_title("ETHANOL-WATER COLUMN C-101",
               "Single column  |  No recycle, no reaction  |  Illustrative test case")
 
 # ---------------------------------------------------------------- equipment
@@ -76,7 +76,7 @@ e102 = d.kettle(600, 760, 150, 60)
 p103 = d.pump(900, 860)
 
 # battery-limit labels first, so the router keeps lines off them
-d.end_label(48, 446, "Feed", sub="20 wt% ethanol, ex storage")
+d.end_label(48, 420, "Feed", sub="20 wt% ethanol")
 d.end_label(1414, 366, "Distillate", anchor="end", sub="90 wt% ethanol")
 d.end_label(1414, 766, "Bottoms", anchor="end", sub="stripped water, to WWT")
 
@@ -125,7 +125,16 @@ cols = list(range(1, 9))
 def row(f):
     return [f(n) for n in cols]
 
-d.stream_table([
+NOTES = [
+    f"1. Feed {F/1000:.0f} t/h, {ZF*100:.0f} wt% ethanol; distillate {XD*100:.0f} wt%; "
+    f"bottoms {XB*100:.1f} wt%; reflux ratio {RR:.1f}.",
+    "2. Illustrative balance, not a simulation (azeotrope ignored).",
+    "3. Valves, instruments and spare pumps not shown.",
+]
+LEGEND = [("Process", PROC, "line"), ("Gas / vapour", GAS, "line"),
+          ("Feed / product", FEED_LIQ, "line"), ("Steam", STEAM, "utility"),
+          ("Cooling water", CW, "utility"), ("Stream no.", PROC, "flag")]
+tbl_end = d.stream_table([
     ("Stream", [str(n) for n in cols]),
     ("Temperature (°C)", row(lambda n: f"{STREAMS[n][1]}")),
     ("Pressure (bar a)", row(lambda n: f"{STREAMS[n][2]:.1f}")),
@@ -133,21 +142,12 @@ d.stream_table([
     ("Total flow (t/h)", row(lambda n: fmt(sum(STREAMS[n][0].values()) / 1000))),
     ("Ethanol (t/h)", row(lambda n: fmt(STREAMS[n][0]["eth"] / 1000))),
     ("Water (t/h)", row(lambda n: fmt(STREAMS[n][0]["h2o"] / 1000))),
-], y=960, row_h=19, label_w=150, size=9.5)
+], y=d.table_y(7, notes=NOTES, legend=LEGEND), label_w=150)
 
 # ---------------------------------------------------------------- footer
-d.notes(40, 1130, "DESIGN BASIS & NOTES", [
-    f"1. Feed {F/1000:.0f} t/h, {ZF*100:.0f} wt% ethanol; distillate {XD*100:.0f} wt% "
-    f"ethanol; bottoms {XB*100:.1f} wt% ethanol; reflux ratio {RR:.1f}.",
-    "2. Simple illustrative mass balance (specified splits); does not model the "
-    "ethanol/water azeotrope (95.6 wt%) or column hydraulics. Not a simulation.",
-    "3. Conceptual PFD: relief, isolation & drain valves, instrumentation and a "
-    "spare pump set (A/B) are not shown.",
-])
-d.legend([("Process", PROC, "line"), ("Gas / vapour", GAS, "line"),
-          ("Feed / product", FEED_LIQ, "line"), ("Steam", STEAM, "utility"),
-          ("Cooling water", CW, "utility"), ("Stream no.", PROC, "flag")],
-         x=40, y=H - 50, size=9.5)
+d.notes(40, tbl_end + 36 * d.ts, "DESIGN BASIS & NOTES", NOTES)
+d.legend(LEGEND,
+         x=40, y=H - 50)
 d.title_block("ETHANOL-WATER DISTILLATION",
               subtitle="Column C-101",
               dwg_no="PFD-500-001", rev="A", date="2026-11-30")

@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 from pfd_lib import PFD, render  # noqa: E402
 
 W, H = 1700, 1060
-d = PFD(W, H)
+d = PFD(W, H, text_scale=1.0)   # catalogue grid: labels sized to the cells
 d.sheet_title("PFD SYMBOL CATALOGUE", "pfd_lib symbols by category  |  house style")
 
 

@@ -17,7 +17,8 @@ C = {"amine": PROC, "gas": FEED_GAS, "feedgas": FEED_GAS, "ovgas": GAS,
      "overhead": PROC, "water": PROC, "lean": RECYCLE, "makeup": FEED_LIQ,
      "reflux": RECYCLE, "vapour": RECYCLE_GAS, "steam": STEAM, "cond": STEAM, "cw": CW}
 
-d = PFD(1600, 1150)
+W, H = 1600, 1290
+d = PFD(W, H)
 
 # ---------------------------------------------------------------- sheet title
 d.sheet_title("CO\u2082 CAPTURE UNIT 100",
@@ -111,7 +112,7 @@ d.util_label(e104["bottom"][0], 690, "cond", C["cond"])
 # ---------------------------------------------------------------- stream flags
 for x, y, n in [(250, 600, 1), (ax, 152, 2),
                 (430, 320, 3), (420, 700, 4), (dx, 600, 5), (880, 520, 6),
-                (1096, 180, 7), (inx2, 236, 8), (1150, 300, 9), (1460, 250, 10),
+                (1096, 180, 7), (inx2, 236, 8), (1150, 300, 9), (1400, 250, 10),
                 (975, 700, 11), (d2x, 640, 12), (ox, 452, 13), (600, 340, 14),
                 (545, 400, 15)]:
     role = {1: "feedgas", 2: "gas", 10: "gas", 7: "ovgas", 8: "overhead", 9: "reflux",
@@ -140,7 +141,16 @@ d.tag(1228, 644, "E-104", "Reboiler", "16.2 MW", anchor="start")
 
 # ---------------------------------------------------------------- stream table
 streams = [str(i) for i in range(1, 16)]
-d.stream_table([
+NOTES = [
+    "1. 30 wt% aqueous MEA; 90 % CO₂ capture; regeneration energy 3.6 GJ/t CO₂.",
+    "2. Stream data are an illustrative mass-balanced basis, not a simulation result.",
+    "3. Conceptual PFD: omits relief, isolation & drain valves, instrumentation,",
+    "    spare pumps (A/B), reclaimer, filtration and water wash section.",
+]
+LEGEND = [("Process", PROC, "line"), ("Gas / vapour", GAS, "line"),
+          ("Gas feed / product", FEED_GAS, "line"), ("Steam", STEAM, "utility"),
+          ("Cooling water", CW, "utility"), ("Stream number", PROC, "flag")]
+tbl_end = d.stream_table([
     ("Stream", streams),
     ("Temperature (°C)", ["45", "40", "40", "48", "48", "105", "98", "40", "40",
                                "40", "120", "120", "63", "25", "63"]),
@@ -154,19 +164,12 @@ d.stream_table([
     ("CO₂ flow (t/h)", ["18.0", "1.8", "20.0", "36.2", "36.2", "36.2", "16.2",
                              "16.2", "0.0", "16.2", "20.0", "20.0", "20.0", "0.0",
                              "20.0"]),
-], y=770)
+], y=d.table_y(6, notes=NOTES, legend=LEGEND))
 
 # ---------------------------------------------------------------- footer
-d.notes(40, 912, "DESIGN BASIS & NOTES", [
-    "1. 30 wt% aqueous MEA; 90 % CO₂ capture; regeneration energy 3.6 GJ/t CO₂.",
-    "2. Stream data are an illustrative mass-balanced basis, not a simulation result.",
-    "3. Conceptual PFD: omits relief, isolation & drain valves, instrumentation,",
-    "    spare pumps (A/B), reclaimer, filtration and water wash section.",
-])
-d.legend([("Process", PROC, "line"), ("Gas / vapour", GAS, "line"),
-          ("Gas feed / product", FEED_GAS, "line"), ("Steam", STEAM, "utility"),
-          ("Cooling water", CW, "utility"), ("Stream number", PROC, "flag")],
-         x=40, y=1100)
+d.notes(40, tbl_end + 36 * d.ts, "DESIGN BASIS & NOTES", NOTES)
+d.legend(LEGEND,
+         x=40, y=H - 50)
 d.title_block("CO₂ CAPTURE UNIT 100",
               subtitle="MEA absorption and regeneration",
               dwg_no="PFD-100-001", rev="A", date="2026-11-29")

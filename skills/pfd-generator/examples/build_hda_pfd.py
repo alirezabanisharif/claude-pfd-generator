@@ -116,7 +116,7 @@ def fmt(v):
     return f"{v:,.0f}".replace(",", " ") if v >= 0.5 else "–"
 
 # =============================================================== drawing
-W, H = 1900, 1350
+W, H = 1900, 1460
 d = PFD(W, H)
 d.sheet_title("TOLUENE HYDRODEALKYLATION UNIT 300",
               "Toluene to benzene  |  Feed/effluent heat integration  |  "
@@ -217,8 +217,8 @@ for x, y, n in [(80, 700, 1), (700, 795, 2), (177, 700, 3), (dx, 580, 4),
 # ---------------------------------------------------------------- battery-limit labels
 d.end_label(48, 672, "Fresh toluene", sub=None)
 d.end_label(48, 222, "Hydrogen", color=FEED_GAS, sub=None)
-d.end_label(W - 44, 104, "Purge", anchor="end", color=FEED_GAS, sub="to fuel gas")
-d.end_label(W - 44, 452, "Benzene", anchor="end", sub="product to storage")
+d.end_label(W - 44, 86, "Purge", anchor="end", color=FEED_GAS, sub="to fuel gas")
+d.end_label(W - 44, 436, "Benzene", anchor="end", sub="product to storage")
 
 # ---------------------------------------------------------------- equipment labels
 d.tag(230, 745, "P-301", "Feed pump", f"{23} kW")
@@ -229,7 +229,7 @@ d.tag(1000, 290, "K-301", "Recycle compressor", "150 kW")
 d.tag(985, 680, "E-302", "Product cooler", f"{Q_COOL:.1f} MW", anchor="end")
 d.tag(1072, 525, "V-302", "Flash drum", None, anchor="end")
 d.tag(1350, 420, "T-301", "Benzene column", "20 trays", anchor="start")
-d.tag(1440, 165, "E-304", "Condenser", f"{Q_COND:.1f} MW", anchor="end")
+d.tag(1440, 154, "E-304", "Condenser", f"{Q_COND:.1f} MW", anchor="end")
 d.tag(1630, 270, "V-303", "Reflux drum", None)
 d.txt(1571, 466, "P-303", size=10, weight="bold", anchor="start")
 d.tag(1450, 740, "E-305", "Reboiler", f"{Q_REB:.1f} MW", anchor="start")
@@ -238,7 +238,19 @@ d.tag(1200, 870, "P-302", "Recycle pump", "2 kW")
 # ---------------------------------------------------------------- stream table
 cols = list(range(1, 21))
 row = lambda f: [f(n) for n in cols]
-d.stream_table([
+NOTES = [
+    "1. 10 t/h benzene; 75 % per-pass toluene conversion; H₂/toluene = 5 at reactor "
+    "inlet; recycle gas 60 mol% H₂; reflux ratio 1.5.",
+    "2. Stream table computed from the basis with an ideal flash split; mass balance "
+    "closes around every unit. Illustrative, not a simulation.",
+    "3. Conceptual PFD: stabiliser, control loops, relief and isolation valves "
+    "are not shown.",
+]
+LEGEND = [("Process", PROC, "line"), ("Gas / vapour", GAS, "line"),
+          ("Feed / product", FEED_LIQ, "line"), ("Gas feed / product", FEED_GAS, "line"),
+          ("Steam", STEAM, "utility"), ("Cooling water", CW, "utility"),
+          ("Stream no.", PROC, "flag")]
+tbl_end = d.stream_table([
     ("Stream", [str(n) for n in cols]),
     ("Temperature (°C)", row(lambda n: f"{STREAMS[n][1]}")),
     ("Pressure (bar a)", row(lambda n: f"{STREAMS[n][2]:.1f}")),
@@ -248,22 +260,12 @@ d.stream_table([
     ("Benzene (kg/h)", row(lambda n: fmt(kg(STREAMS[n][0])["bz"]))),
     ("Hydrogen (kg/h)", row(lambda n: fmt(kg(STREAMS[n][0])["h2"]))),
     ("Methane (kg/h)", row(lambda n: fmt(kg(STREAMS[n][0])["ch4"]))),
-], y=905, row_h=17, label_w=150, size=9)
+], y=d.table_y(9, notes=NOTES, legend=LEGEND), label_w=150)
 
 # ---------------------------------------------------------------- footer
-d.notes(40, 1090, "DESIGN BASIS & NOTES", [
-    "1. 10 t/h benzene; 75 % per-pass toluene conversion; H₂/toluene = 5 at reactor "
-    "inlet; recycle gas 60 mol% H₂; reflux ratio 1.5.",
-    "2. Stream table computed from the basis with an ideal flash split; mass balance "
-    "closes around every unit. Illustrative, not a simulation.",
-    "3. Conceptual PFD: stabiliser, control loops, relief and isolation valves "
-    "are not shown.",
-])
-d.legend([("Process", PROC, "line"), ("Gas / vapour", GAS, "line"),
-          ("Feed / product", FEED_LIQ, "line"), ("Gas feed / product", FEED_GAS, "line"),
-          ("Steam", STEAM, "utility"), ("Cooling water", CW, "utility"),
-          ("Stream no.", PROC, "flag")],
-         x=40, y=H - 50, size=9.5)
+d.notes(40, tbl_end + 36 * d.ts, "DESIGN BASIS & NOTES", NOTES)
+d.legend(LEGEND,
+         x=40, y=H - 50)
 d.title_block("TOLUENE HDA UNIT 300",
               subtitle="Toluene to benzene",
               dwg_no="PFD-300-001", rev="A", date="2026-11-29")

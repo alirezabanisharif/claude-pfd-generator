@@ -38,6 +38,8 @@ import math
 import os
 import re
 
+MIN_TEXT = 9          # px; smallest text on any sheet (about 6.5 pt on A3)
+
 FONT = "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif"
 
 # --- palette -----------------------------------------------------------------
@@ -144,8 +146,21 @@ def text_width(s, size, bold=False):
 class PFD:
     INK, SUB, PROC, STEAM, CW, GAS, EQ = INK, SUB, PROC, STEAM, CW, GAS, EQ
 
-    def __init__(self, w=1600, h=1060, border=True):
+    def __init__(self, w=1600, h=1060, border=True, text_scale="auto"):
         self.w, self.h = w, h
+        # Text grows with the sheet so it reads the same once the sheet is
+        # fitted to A3 or a screen: 1.0 up to 1500 x 1060 px, then in step
+        # with whichever side limits the fit, capped at 1.4.
+        if text_scale == "auto":
+            text_scale = min(1.4, max(1.0, w / 1500.0, h / 1060.0))
+        self.ts = float(text_scale)
+        # The stream table, notes and legend are reference text: they grow
+        # half as fast as the process labels. The title block grows least, so
+        # it stays a compact ISO 7200 block (under 180 mm wide on A3).
+        self.tsb = 1.0 + (self.ts - 1.0) * 0.5
+        self.tst = 1.0 + (self.ts - 1.0) * 0.25
+        self._blk_scale = None   # text scale inside a sheet block
+        self._in_sym = 0       # > 0 inside an equipment symbol (its text keeps its size)
         # QA registry: every symbol, line, text and flag is recorded so that
         # route() can avoid equipment and check() can find collisions in code
         self.obstacles = []    # {"box": (x0, y0, x1, y1), "name", "kind": eq|furn}
@@ -188,6 +203,9 @@ class PFD:
     # ================================================================ text
     def txt(self, x, y, s, size=10.5, fill=INK, weight="normal", anchor="start",
             ls=0, italic=False):
+        size = max(size, MIN_TEXT)                   # nothing smaller than this on any sheet
+        if self._in_sym == 0:
+            size *= self._blk_scale or self.ts
         extra = f' letter-spacing="{ls}"' if ls else ""
         if italic:
             extra += ' font-style="italic"'
@@ -203,17 +221,19 @@ class PFD:
         """Equipment label placed ON or right beside the equipment:
         bold tag, NAME in small caps-style grey, key duty/size in accent.
         Footprint ~ 3 lines x 13.5 px; check it against nearby lines."""
+        k = self.ts
         self.txt(x, y, tag, size=11.5, weight="600", anchor=anchor)
         if name:
-            self.txt(x, y + 14, name, size=9.5, fill=SUB, anchor=anchor)
+            self.txt(x, y + 14 * k, name, size=9.5, fill=SUB, anchor=anchor)
         if duty:
-            self.txt(x, y + 27, duty, size=9, fill=ACCENT, anchor=anchor)
+            fill, weight = _duty_style(duty)
+            self.txt(x, y + 27 * k, duty, size=9, fill=fill, weight=weight, anchor=anchor)
 
     def sheet_title(self, title, subtitle=None, x=40, y=58):
         """Sheet title top-left (the title block repeats it bottom-right)."""
         self.txt(x, y, title, size=20, weight="bold")
         if subtitle:
-            self.txt(x, y + 21, subtitle, size=11, fill=SUB)
+            self.txt(x, y + 21 * self.ts, subtitle, size=11, fill=SUB)
 
     # ================================================================ lines
     _mk = {}
@@ -395,11 +415,11 @@ class PFD:
 
     def flag(self, x, y, n, color=PROC):
         """Stream number in a diamond (Turton convention). Sits ON the line."""
-        s = 11 if len(str(n)) < 3 else 13
+        s = (11 if len(str(n)) < 3 else 13) * self.ts
         self.add(f'<path d="M {x},{y-s} L {x+s},{y} L {x},{y+s} L {x-s},{y} Z" '
                  f'fill="#ffffff" stroke="{color}" stroke-width="1.3"/>')
         self._depth += 1                    # the number belongs to the flag
-        self.txt(x, y + 3.3, n, size=9.5, weight="bold", anchor="middle",
+        self.txt(x, y + 3.3 * self.ts, n, size=9.5, weight="bold", anchor="middle",
                  fill=readable(color))
         self._depth -= 1
         if self._depth == 0:
@@ -407,9 +427,10 @@ class PFD:
 
     def end_label(self, x, y, text, anchor="start", color=INK, sub=None):
         """Battery-limit label at the end of an arrow."""
-        self.txt(x, y + 4, text, size=11, weight="600", anchor=anchor, fill=color)
+        k = self.ts
+        self.txt(x, y + 4 * k, text, size=11, weight="600", anchor=anchor, fill=color)
         if sub:
-            self.txt(x, y + 18, sub, size=9.5, anchor=anchor, fill=SUB)
+            self.txt(x, y + 18 * k, sub, size=9.5, anchor=anchor, fill=SUB)
 
     def util_label(self, x, y, text, color=CW, anchor="middle"):
         """Short utility code next to a utility stub: cw, cwr, lps, mps, cond."""
@@ -990,17 +1011,21 @@ class PFD:
             cx = x0 + step * (i + 0.5)
             self.txt(cx, y + 16, tag, size=size, weight="bold", anchor="middle",
                      fill=INK)
-            self.txt(cx, y + 31, name, size=9.5, anchor="middle", fill=SUB)
+            self.txt(cx, y + 16 + 15 * self.ts, name, size=9.5, anchor="middle", fill=SUB)
             if duty:
-                self.txt(cx, y + 45, duty, size=8.8, anchor="middle", fill=ACCENT)
+                fill, weight = _duty_style(duty)
+                self.txt(cx, y + 16 + 29 * self.ts, duty, size=8.8, anchor="middle",
+                         fill=fill, weight=weight)
         self.add(f'<line x1="{x0}" y1="{y+56}" x2="{x1}" y2="{y+56}" stroke="{HAIR}" '
                  f'stroke-width="1"/>')
         return y + 56
 
-    def stream_table(self, rows, y, x0=40, x1=None, label_w=170, row_h=19, size=9.5):
+    def stream_table(self, rows, y, x0=40, x1=None, label_w=170, row_h=22, size=11):
         """Minimal (booktabs) stream table. rows: list of (label, [values...]);
-        the first row is the stream-number row."""
+        the first row is the stream-number row. Row height and label column
+        grow with the sheet's text scale."""
         x1 = x1 or self.w - 40
+        row_h, label_w = row_h * self.tsb, label_w * self.tsb
         ncol = len(rows[0][1])
         cw = (x1 - x0 - label_w) / float(ncol)
         h = row_h * len(rows)
@@ -1024,29 +1049,101 @@ class PFD:
         rule(y + h, 1.2)
         return y + h
 
-    def legend(self, entries, x, y, size=10):
+    def table_y(self, n_rows, revisions=1, notes=None, legend=None):
+        """Top y for a stream_table of n_rows rows (incl. the stream-number
+        row) so that it ends just above the title block. Pass the note lines
+        and legend entries you will draw (notes=[...], legend=[...]) and the
+        table also leaves room for them below it, left of the title block.
+        Everything above this y is the process area."""
+        k, kb = self.tst, self.tsb
+        band = (132 + 20 * (revisions + 1) + 32) * k + 16 * k
+        if notes is not None:
+            n = len(self._wrap_notes(notes, 9.5, self._left_width(40)))
+            leg_rows = 1
+            if legend:
+                leg_rows = len(self._legend_rows(legend, 10.5, self._left_width(40)))
+            need = (36 + 16 + 13.5 * (n - 1) + 14) * kb + (leg_rows - 1) * 24 * kb + 10 * kb + 50
+            band = max(band, need)
+        return self.h - 40 - band - n_rows * 22 * kb
+
+    def _left_width(self, x):
+        """Width available left of the title block, from x."""
+        return self.w - 40 - 600 * self.tst - 30 * self.tst - x
+
+    def _legend_rows(self, entries, size, max_w):
+        k = self.tsb
+        widths = [38 + text_width(lbl, size * k) + 26 * k for lbl, _, _ in entries]
+        rows, cur, cw = [], [], 0.0
+        for e, wd in zip(entries, widths):
+            if cur and cw + wd > max_w:
+                rows.append(cur); cur, cw = [], 0.0
+            cur.append((e, wd)); cw += wd
+        rows.append(cur)
+        return rows
+
+    def _wrap_notes(self, lines, size, max_w):
+        k = self.tsb
+        out = []
+        for ln in lines:
+            words, cur = ln.split(" "), ""
+            m = re.match(r"\s*(\d+\.|[-*\u2022])\s", ln)
+            indent = "\x00" if m else ""        # marks a continuation line (drawn indented)
+            for wd in words:
+                trial = (cur + " " + wd) if cur else wd
+                if cur and text_width(trial, size * k) > max_w:
+                    out.append(cur)
+                    cur = indent + wd
+                else:
+                    cur = trial
+            out.append(cur)
+        return out
+
+    def legend(self, entries, x, y, size=10.5, max_w=None):
         """entries: (label, color, kind) kind = 'line' | 'utility' | 'dashed' | 'flag'.
         'dashed' is the thin dashed line used for other utilities (fuel gas,
-        nitrogen, instrument air: slate with a lowercase code, no new hue)."""
-        cx = x
-        for label, color, kind in entries:
-            if kind == "flag":
-                self.add(f'<path d="M {cx+14},{y-9} L {cx+23},{y} L {cx+14},{y+9} '
-                         f'L {cx+5},{y} Z" fill="#fff" stroke="{PROC}" stroke-width="1.1"/>')
-                self.txt(cx + 14, y + 3.3, "n", size=9, weight="bold", anchor="middle")
-            else:
-                wd = W_MAIN if kind == "line" else W_MED
-                da = ' stroke-dasharray="6,4"' if kind == "dashed" else ""
-                self.add(f'<line x1="{cx}" y1="{y}" x2="{cx+24}" y2="{y}" stroke="{color}" '
-                         f'stroke-width="{wd}"{da} marker-end="url(#{self.marker(color, 12 if wd >= W_MAIN else 9)})"/>')
-            self.txt(cx + 38, y + 3.6, label, size=size, fill=SUB)
-            cx += 38 + text_width(label, size) + 26
-        return cx
+        nitrogen, instrument air: slate with a lowercase code, no new hue).
+        Wraps onto more rows (upward from y) when wider than the space left of
+        the title block, so y stays the bottom row."""
+        k = self.tsb
+        max_w = max_w or self._left_width(x)
+        rows = self._legend_rows(entries, size, max_w)
+        y0 = y - (len(rows) - 1) * 24 * k
+        xmax = x
+        for r, row in enumerate(rows):
+            cx, yy = x, y0 + r * 24 * k
+            for (label, color, kind), wd in row:
+                if kind == "flag":
+                    q = 9 * k
+                    self.add(f'<path d="M {cx+14},{yy-q} L {cx+14+q},{yy} L {cx+14},{yy+q} '
+                             f'L {cx+14-q},{yy} Z" fill="#fff" stroke="{PROC}" stroke-width="1.1"/>')
+                    self.txt(cx + 14, yy + 3.3 * k, "n", size=9, weight="bold", anchor="middle")
+                else:
+                    lw = W_MAIN if kind == "line" else W_MED
+                    da = ' stroke-dasharray="6,4"' if kind == "dashed" else ""
+                    self.add(f'<line x1="{cx}" y1="{yy}" x2="{cx+24}" y2="{yy}" stroke="{color}" '
+                             f'stroke-width="{lw}"{da} marker-end="url(#{self.marker(color, 12 if lw >= W_MAIN else 9)})"/>')
+                self.txt(cx + 38, yy + 3.6 * k, label, size=size, fill=SUB)
+                cx += wd
+            xmax = max(xmax, cx - 26 * k)
+        self._legend_box = (x, y0 - 10 * k, xmax, y + 10 * k)
+        return xmax
 
-    def notes(self, x, y, heading, lines, size=9.3):
-        self.txt(x, y, heading, size=10, weight="bold", ls=0.3)
-        for i, s in enumerate(lines):
-            self.txt(x, y + 15 + i * 13.5, s, size=size, fill=SUB)
+    def notes(self, x, y, heading, lines, size=9.5, max_w=None):
+        """Design basis and notes. Lines wrap to the space left of the title
+        block (or max_w); a wrapped line is indented under its number."""
+        k = self.tsb
+        max_w = max_w or self._left_width(x)
+        self.txt(x, y, heading, size=10.5, weight="bold", ls=0.3)
+        out = self._wrap_notes(lines, size, max_w)
+        wmax = 0.0
+        ind = text_width("1. ", size * k)
+        for i, s_ in enumerate(out):
+            dx = ind if s_.startswith("\x00") else 0.0
+            s_ = s_.lstrip("\x00")
+            self.txt(x + dx, y + (16 + i * 13.5) * k, s_, size=size, fill=SUB)
+            wmax = max(wmax, dx + text_width(s_, size * k))
+        self._notes_box = (x, y - 12 * k, x + max(wmax, text_width(heading, 10.5 * k, True)),
+                           y + (16 + 13.5 * (len(out) - 1)) * k + 4 * k)
 
     def logo(self, x, y, w, h, path=None, company=None):
         """Logo cell. path = the client's own logo (PNG, JPG or SVG); it is
@@ -1080,13 +1177,13 @@ class PFD:
                  f'fill="#ffd166"/>')
         self.txt(cx, y + h * 0.80, company or "ACME PROCESS", size=9, weight="bold",
                  anchor="middle", fill=PROC, ls=0.6)
-        self.txt(cx, y + h * 0.93, "SAMPLE LOGO", size=7.5, anchor="middle",
+        self.txt(cx, y + h * 0.93, "SAMPLE LOGO", size=9, anchor="middle",
                  fill=RED, ls=0.8)
 
     def title_block(self, title, dwg_no, rev="A", subtitle=None, date=None,
                     doc_type="Process flow diagram", created="pfd-generator (Claude)",
                     approved="\u2013", sheet="1 / 1", revisions=None, logo=None,
-                    company=None, w=600, logo_w=130, project=None):
+                    company=None, w=None, logo_w=None, project=None):
         """Title block to ISO 7200, bottom-right of the sheet.
 
         Carries all eight mandatory ISO 7200 fields: legal owner (logo cell),
@@ -1097,19 +1194,22 @@ class PFD:
         logo = path to the client's logo (PNG/JPG/SVG); None draws the SAMPLE
         placeholder: ask the user for their logo. Never use a long dash in
         any field.
-        Footprint: w x 132 px block + 38 px revision table + 34 px stamp."""
-        h = 132
+        Footprint: w x 132 px block + 40 px revision table + 34 px stamp."""
+        k = self.tst                         # compact: grows a quarter as fast as the labels
+        w = w or 600 * k
+        logo_w = logo_w or 130 * k
+        h = 132 * k
         x, y = self.w - 40 - w, self.h - 40 - h
         line = lambda x1, y1, x2, y2, c="#cbd5e1", sw=0.8: self.add(
             f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{c}" stroke-width="{sw}"/>')
 
         def field(fx, fy, label, value, size=10.5, bold=True):
-            self.txt(fx + 8, fy + 12, label, size=7.5, fill=SUB, ls=0.6)
-            self.txt(fx + 8, fy + 28, value, size=size, weight="600" if bold else "normal")
+            self.txt(fx + 8 * k, fy + 12 * k, label, size=9, fill=SUB, ls=0.4)
+            self.txt(fx + 8 * k, fy + 29 * k, value, size=size, weight="600" if bold else "normal")
 
         # ---- revision table
         revs = revisions or [(rev, date or "", "Issued for review", "", "", "")]
-        rh = 18
+        rh = 20 * k
         ty = y - rh * (len(revs) + 1)
         cols = [("REV", 0.0), ("DATE", 0.08), ("DESCRIPTION", 0.27), ("BY", 0.76),
                 ("CHK", 0.84), ("APP", 0.92)]
@@ -1118,17 +1218,17 @@ class PFD:
         for i, rv in enumerate(revs):
             line(x, ty + rh * (i + 1), x + w, ty + rh * (i + 1))
             for (lab, f), val in zip(cols, rv):
-                self.txt(x + w * f + 6, ty + rh * (i + 1) + 12.5, val, size=9)
+                self.txt(x + w * f + 6 * k, ty + rh * (i + 1) + 13.5 * k, val, size=10)
         for lab, f in cols:
             if f:
                 line(x + w * f, ty, x + w * f, ty + rh * (len(revs) + 1))
-            self.txt(x + w * f + 6, ty + 12, lab, size=7.5, fill=SUB, ls=0.6)
+            self.txt(x + w * f + 6 * k, ty + 13 * k, lab, size=9, fill=SUB, ls=0.4)
 
         # ---- stamp
-        sw_ = 190
-        self.add(f'<rect x="{x+w-sw_}" y="{ty-32}" width="{sw_}" height="24" fill="none" '
+        sw_ = 190 * k
+        self.add(f'<rect x="{x+w-sw_}" y="{ty-32*k}" width="{sw_}" height="{24*k}" fill="none" '
                  f'stroke="{RED}" stroke-width="1"/>')
-        self.txt(x + w - sw_ / 2, ty - 15, "NOT FOR CONSTRUCTION", size=10.5, weight="600",
+        self.txt(x + w - sw_ / 2, ty - 15 * k, "NOT FOR CONSTRUCTION", size=10.5, weight="600",
                  fill=RED, anchor="middle", ls=0.5)
 
         # ---- block frame, logo cell (legal owner)
@@ -1139,10 +1239,10 @@ class PFD:
 
         # ---- title + supplementary title
         x0, w0 = x + logo_w, w - logo_w
-        self.txt(x0 + 10, y + 22, title, size=14, weight="600")
+        self.txt(x0 + 10 * k, y + 23 * k, title, size=15, weight="600")
         if subtitle:
-            self.txt(x0 + 10, y + 39, subtitle, size=9.5, fill=SUB)
-        r1, r2 = y + 48, y + 90
+            self.txt(x0 + 10 * k, y + 40 * k, subtitle, size=10, fill=SUB)
+        r1, r2 = y + 48 * k, y + 90 * k
         line(x0, r1, x + w, r1)
         line(x0, r2, x + w, r2)
         # row 2: document type | created by | approved by
@@ -1150,14 +1250,14 @@ class PFD:
                               ("APPROVED BY", approved, 0.74)):
             if f:
                 line(x0 + w0 * f, r1, x0 + w0 * f, r2)
-            field(x0 + w0 * f, r1 + 2, lab, val, size=9.5, bold=False)
+            field(x0 + w0 * f, r1 + 2 * k, lab, val, size=10.5, bold=False)
         # row 3: drawing no. | rev | date of issue | sheet
         for (lab, val, f) in (("DRAWING NO.", dwg_no, 0.0), ("REV", rev, 0.40),
                               ("DATE OF ISSUE", date or "", 0.52), ("SHEET", sheet, 0.80)):
             if f:
                 line(x0 + w0 * f, r2, x0 + w0 * f, y + h)
-            field(x0 + w0 * f, r2 + 4, lab, val)
-        return ty - 32                       # top of the title-block area
+            field(x0 + w0 * f, r2 + 4 * k, lab, val, size=11)
+        return ty - 32 * k                       # top of the title-block area
 
     def _mirror(self, start, c2, res):
         """Mirror everything a symbol method just drew about x = c2 / 2 and
@@ -1566,22 +1666,23 @@ class PFD:
         sym = the dict a symbol method returned (it carries the symbol 'box').
         Call it after all streams and flags are drawn so it sees them."""
         x0, y0, x1, y1 = sym["box"] if isinstance(sym, dict) else sym
-        lines = [(tag, 11.5, True)] + ([(name, 9.5, False)] if name else []) + \
-                ([(duty, 9, False)] if duty else [])
+        k = self.ts
+        lines = [(tag, 11.5 * k, True)] + ([(name, 9.5 * k, False)] if name else []) + \
+                ([(duty, 9 * k, bool(_ENERGY.search(str(duty))))] if duty else [])
         wmax = max(text_width(s_, sz, b) for s_, sz, b in lines)
-        hgt = 14 * (len(lines) - 1) + 12
+        hgt = (14 * (len(lines) - 1) + 12) * k
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         spots = {
-            "right": (x1 + 10, cy - hgt / 2 + 9, "start"),
-            "left": (x0 - 10, cy - hgt / 2 + 9, "end"),
-            "below": (cx, y1 + 18, "middle"),
-            "above": (cx, y0 - hgt + 3, "middle"),
+            "right": (x1 + 10, cy - hgt / 2 + 9 * k, "start"),
+            "left": (x0 - 10, cy - hgt / 2 + 9 * k, "end"),
+            "below": (cx, y1 + 18 * k, "middle"),
+            "above": (cx, y0 - hgt + 3 * k, "middle"),
         }
         segs = [(a_, b_) for w_ in self.wires for a_, b_ in zip(w_["pts"], w_["pts"][1:])]
 
         def box_at(x, y, anchor):
             bx0 = x - (wmax if anchor == "end" else wmax / 2 if anchor == "middle" else 0)
-            return (bx0 - 3, y - 12, bx0 + wmax + 3, y - 12 + hgt + 4)
+            return (bx0 - 3, y - 12 * k, bx0 + wmax + 3, y - 12 * k + hgt + 4)
 
         def clear(b):
             return (0 + 12 < b[0] and b[2] < self.w - 12 and 12 < b[1] and b[3] < self.h - 12
@@ -1592,16 +1693,23 @@ class PFD:
                                              f["x"] + f["s"], f["y"] + f["s"]))
                                 for f in self.flags))
         order = list(prefer)
-        for nudge in (0, 18, -18, 36, -36, 60, -60):
-            for side in order:
-                x, y, anchor = spots[side]
-                if side in ("right", "left"):
-                    y += nudge
-                else:
-                    x += nudge
-                if clear(box_at(x, y, anchor)):
-                    self.tag(x, y, tag, name, duty, anchor=anchor)
-                    return (x, y)
+        rest = [sd for sd in ("right", "left", "below", "above") if sd not in order]
+        away = {"right": (1, 0), "left": (-1, 0), "below": (0, 1), "above": (0, -1)}
+        # Closest spot wins: every side right against the symbol (preferred
+        # sides first) before any label is shifted along or away from it.
+        for gap in (0, 24, 50):
+            for nudge in (0, 18, -18, 36, -36, 60, -60, 90, -90, 120, -120):
+                for side in (order + rest if nudge == 0 else order):
+                    x, y, anchor = spots[side]
+                    x += away[side][0] * gap
+                    y += away[side][1] * gap
+                    if side in ("right", "left"):
+                        y += nudge
+                    else:
+                        x += nudge
+                    if clear(box_at(x, y, anchor)):
+                        self.tag(x, y, tag, name, duty, anchor=anchor)
+                        return (x, y)
         x, y, anchor = spots[order[0]]
         self.tag(x, y, tag, name, duty, anchor=anchor)
         return (x, y)
@@ -1631,7 +1739,7 @@ class PFD:
                                       f"({(a_[0]+b_[0])/2:.0f}, {(a_[1]+b_[1])/2:.0f})")
                         break
                 for t in labels:
-                    if _seg_rect(a_, b_, _shrink(t["box"], 1.5)):
+                    if _seg_rect(a_, b_, _shrink(t["box"], -1.0)):   # touching counts
                         issues.append(f"line {w_['id']} runs through text '{t['s']}'")
         for k, t in enumerate(labels):
             for o in self.obstacles:
@@ -1640,6 +1748,8 @@ class PFD:
                           ob[1] <= tb[1] and tb[3] <= ob[3])
                 if o["kind"] == "eq" and _overlap(tb, ob) and not inside:
                     issues.append(f"text '{t['s']}' overlaps {o['name']}")
+                elif o["kind"] == "furn" and _overlap(tb, ob):
+                    issues.append(f"text '{t['s']}' overlaps the {o['name']}")
             for u in labels[k + 1:]:
                 if _overlap(_shrink(t["box"], 1), _shrink(u["box"], 1)):
                     issues.append(f"text '{t['s']}' overlaps text '{u['s']}'")
@@ -1716,6 +1826,9 @@ class PFD:
         if formats:
             done = export(path, formats, paper=paper, dpi=dpi)
             print("Files:", ", ".join([path] + [v for v in done.values() if v]))
+            missing = [k.upper() for k, v in done.items() if not v]
+            if missing:
+                print("MISSING:", ", ".join(missing), "- see the messages above; tell the user")
         return path
 
 
@@ -1739,6 +1852,15 @@ def _simplify(pts):
 
 def _overlap(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+_ENERGY = re.compile(r"\d\s*(?:[kMG]W|W|[kMG]J(?:/h)?|kcal/h|Gcal/h|MMBtu/h|Btu/h|hp)\b")
+
+
+def _duty_style(duty):
+    """Energy duties (kW, MW, GJ/h ...) are bold red so they stand out;
+    other duty lines (trays, packing, notes) keep the accent colour."""
+    return (RED, "600") if _ENERGY.search(str(duty)) else (ACCENT, "normal")
 
 
 def _shrink(b, k):
@@ -1808,7 +1930,8 @@ _FOOTPRINT = {
                                max(r["tail"][1], r["tip"][1]) + (a["h"] / 2 if r["tail"][1] == r["tip"][1] else 0)),
     "stack": lambda a, r: (a["x"] - a["w"] / 2 - 3, a["top"], a["x"] + a["w"] / 2 + 3, a["bottom"]),
 }
-_MOUNTED = {"stack"}     # drawn on top of another symbol on purpose
+_MOUNTED = {"stack"}
+_BAND_BLOCKS = {"stream_table", "notes", "legend"}   # use PFD.tsb     # drawn on top of another symbol on purpose
 
 # Sides along which a nozzle may slide (by at most MAX_SLIDE) so that a line
 # runs straight instead of making a small Z: the flat part of the outline
@@ -1830,15 +1953,13 @@ _SLIDE["scrubber"] = _SLIDE["column"]
 
 _SHEET_BLOCKS = {
     "stream_table": lambda s, a, r: (a["x0"], a["y"], a["x1"] or s.w - 40, r),
-    "title_block": lambda s, a, r: (s.w - 40 - a["w"], r, s.w - 40, s.h - 40),
-    "legend": lambda s, a, r: (a["x"], a["y"] - 10, r, a["y"] + 10),
-    "notes": lambda s, a, r: (a["x"], a["y"] - 12,
-                              a["x"] + max([text_width(a["heading"], 10, True)] +
-                                           [text_width(t, a["size"]) for t in a["lines"]]),
-                              a["y"] + 15 + 13.5 * len(a["lines"])),
-    "sheet_title": lambda s, a, r: (a["x"], a["y"] - 20,
-                                    a["x"] + text_width(a["title"], 20, True),
-                                    a["y"] + (25 if a["subtitle"] else 6)),
+    "title_block": lambda s, a, r: (s.w - 40 - (a["w"] or 600 * s.tst), r, s.w - 40, s.h - 40),
+    "legend": lambda s, a, r: s._legend_box,
+    "notes": lambda s, a, r: s._notes_box,
+    "sheet_title": lambda s, a, r: (a["x"], a["y"] - 20 * s.ts,
+                                    a["x"] + max(text_width(a["title"], 20 * s.ts, True),
+                                                 text_width(a["subtitle"] or "", 11 * s.ts)),
+                                    a["y"] + (25 if a["subtitle"] else 6) * s.ts),
     "header": lambda s, a, r: (a["x0"], a["y"], a["x1"] or s.w - 40, a["y"] + 56),
 }
 
@@ -1857,10 +1978,18 @@ def _register_footprints():
             bound.apply_defaults()
             start = len(self.o)
             self._depth += 1
+            self._in_sym += kind == "eq"
+            prev_scale = self._blk_scale
+            if name in _BAND_BLOCKS:
+                self._blk_scale = self.tsb
+            elif name == "title_block":
+                self._blk_scale = self.tst
             try:
                 res = fn(self, *args, **kw)
             finally:
                 self._depth -= 1
+                self._in_sym -= kind == "eq"
+                self._blk_scale = prev_scale
             if self._depth == 0:
                 a = {k: v for k, v in bound.arguments.items() if k != "self"}
                 box = tuple(float(v) for v in
@@ -1904,7 +2033,7 @@ def render(svg_path, png_path, width=None):
     return export_png(svg_path, png_path, scale=3 if width is None else None, width=width)
 
 
-def export_png(svg_path, png_path=None, scale=2, width=None, dpi=None, paper="A3"):
+def export_png(svg_path, png_path=None, scale=2, width=None, dpi=None, paper="A3", min_width=4961):
     """Export a PNG image.
     scale  : multiple of the canvas width (default 2x: sharp on screen and in
              posts; 3x quadruples render time for little visible gain)
@@ -1920,8 +2049,8 @@ def export_png(svg_path, png_path=None, scale=2, width=None, dpi=None, paper="A3
         if h > w:
             pw, ph = ph, pw
         width = int(round(pw / 25.4 * dpi))
-    if width is None:
-        width = int(round(w * (scale or 2)))
+    if width is None:                                # at least A3 at 300 dpi: print quality
+        width = max(int(round(w * (scale or 2))), min_width or 0)
     if shutil.which("rsvg-convert"):                 # fastest, full fidelity
         subprocess.run(["rsvg-convert", "-w", str(width), "-o", png_path, svg_path],
                        check=True)
@@ -1932,6 +2061,10 @@ def export_png(svg_path, png_path=None, scale=2, width=None, dpi=None, paper="A3
         return png_path
     except Exception:                                # not installed / no native cairo
         pass
+    try:                                             # built-in Pillow renderer
+        return render_png_builtin(svg_path, png_path, width)
+    except Exception as exc:
+        print(f"built-in PNG renderer failed: {exc}")
     try:                                             # pure Python: svglib -> PDF -> PyMuPDF
         import pymupdf
         from svglib.svglib import svg2rlg
@@ -1951,17 +2084,19 @@ def export_png(svg_path, png_path=None, scale=2, width=None, dpi=None, paper="A3
 
 
 def export_pdf(svg_path, pdf_path=None, paper="A3"):
-    """Export a vector PDF, fitted and centred on a landscape paper sheet
+    """Export a PDF, fitted and centred on a landscape paper sheet
     (A4, A3, A2, A1, A0, letter, tabloid) or paper=None for the native size.
-    Text stays text and lines stay vectors, so the PDF prints sharp at any size.
-    Uses rsvg-convert; falls back to cairosvg, then svglib + reportlab
-    (the svglib fallback drops arrowheads)."""
+    Tries, in order: rsvg-convert with paper fitting, rsvg-convert at native
+    size, cairosvg, the library's own reportlab renderer (vector, needs only
+    `reportlab`), svglib, and finally a 300 dpi image PDF from the PNG."""
     import shutil
     import subprocess
     pdf_path = pdf_path or svg_path.rsplit(".", 1)[0] + ".pdf"
     w, h = _svg_size(svg_path)
+    errors = []
     if shutil.which("rsvg-convert"):
-        cmd = ["rsvg-convert", "-f", "pdf", "-o", pdf_path]
+        base = ["rsvg-convert", "-f", "pdf", "-o", pdf_path]
+        tries = []
         if paper:
             pw, ph = PAPER_MM[paper]
             if h > w:
@@ -1969,27 +2104,55 @@ def export_pdf(svg_path, pdf_path=None, paper="A3"):
             m = 8.0                                     # margin, mm
             k = min((pw - 2 * m) / w, (ph - 2 * m) / h)  # mm per px
             iw, ih = w * k, h * k
-            cmd += ["--page-width", f"{pw}mm", "--page-height", f"{ph}mm",
-                    "-w", f"{iw:.2f}mm", "-h", f"{ih:.2f}mm",
-                    "--left", f"{(pw-iw)/2:.2f}mm", "--top", f"{(ph-ih)/2:.2f}mm"]
-        subprocess.run(cmd + [svg_path], check=True)
-        return pdf_path
+            tries.append(base + ["--page-width", f"{pw}mm", "--page-height", f"{ph}mm",
+                                 "-w", f"{iw:.2f}mm", "-h", f"{ih:.2f}mm",
+                                 "--left", f"{(pw-iw)/2:.2f}mm", "--top", f"{(ph-ih)/2:.2f}mm"])
+        tries.append(base)                              # older librsvg: no page options
+        for cmd in tries:
+            r = subprocess.run(cmd + [svg_path], capture_output=True, text=True)
+            if r.returncode == 0 and os.path.exists(pdf_path) and os.path.getsize(pdf_path) > 0:
+                return pdf_path
+            errors.append("rsvg-convert: " + (r.stderr.strip().splitlines() or ["failed"])[-1])
     try:
         import cairosvg
         cairosvg.svg2pdf(url=svg_path, write_to=pdf_path)
         return pdf_path
-    except Exception:                                # not installed / no native cairo
-        pass
+    except Exception as exc:                         # not installed / no native cairo
+        errors.append(f"cairosvg: {exc}")
+    try:                                             # built-in reportlab renderer (vector)
+        return render_pdf_builtin(svg_path, pdf_path, paper=paper)
+    except Exception as exc:
+        errors.append(f"built-in: {exc}")
     try:
         from svglib.svglib import svg2rlg
         from reportlab.graphics import renderPDF
         renderPDF.drawToFile(svg2rlg(svg_path), pdf_path)
         print("PDF rendered with svglib: arrowheads are not drawn")
         return pdf_path
-    except Exception:
-        print("PDF skipped: install rsvg-convert (librsvg2-bin), cairosvg or svglib. "
-              "The SVG is complete.")
-        return None
+    except Exception as exc:
+        errors.append(f"svglib: {exc}")
+    try:                                             # last resort: image PDF from the PNG
+        from PIL import Image
+        pw, ph = PAPER_MM[paper or "A3"]
+        if h > w:
+            pw, ph = ph, pw
+        dpi = 300
+        png = export_png(svg_path, pdf_path + ".tmp.png", width=int(round((pw - 16) / 25.4 * dpi)))
+        if not png:
+            raise RuntimeError("no PNG renderer either")
+        im = Image.open(png).convert("RGB")
+        page = Image.new("RGB", (int(round(pw / 25.4 * dpi)), int(round(ph / 25.4 * dpi))), "white")
+        im.thumbnail((page.width - int(16 / 25.4 * dpi), page.height - int(16 / 25.4 * dpi)))
+        page.paste(im, ((page.width - im.width) // 2, (page.height - im.height) // 2))
+        page.save(pdf_path, "PDF", resolution=dpi)
+        os.remove(png)
+        print("PDF made as a 300 dpi image (no vector renderer available): "
+              + "; ".join(errors))
+        return pdf_path
+    except Exception as exc:
+        errors.append(f"image PDF: {exc}")
+    print("PDF NOT created: " + "; ".join(errors))
+    return None
 
 
 def export(svg_path, formats=("png", "pdf", "vsdx"), paper="A3", scale=2, dpi=None):
@@ -2006,7 +2169,434 @@ def export(svg_path, formats=("png", "pdf", "vsdx"), paper="A3", scale=2, dpi=No
                                       paper=paper or "A3")
         if "pdf" in formats:
             jobs["pdf"] = pool.submit(export_pdf, svg_path, paper=paper)
-    return {k: f.result() for k, f in jobs.items()}
+    out = {}
+    for k, f in jobs.items():                       # one failing format never stops the others
+        try:
+            out[k] = f.result()
+        except Exception as exc:
+            print(f"{k.upper()} NOT created: {exc}")
+            out[k] = None
+    return out
+
+
+# ---- built-in renderer (no rsvg / cairo needed) --------------------------------
+# The library's own SVG uses a small subset (line, rect, circle, ellipse,
+# polygon, path with M/L/H/V/A/Q/Z, text, image, linear/radial gradients,
+# arrow markers, clip paths). These functions draw that subset directly with
+# reportlab (vector PDF) or Pillow (PNG), so export never depends on a native
+# SVG renderer being installed.
+
+_FONT_DIRS = ("/usr/share/fonts", "/usr/local/share/fonts", "/Library/Fonts",
+              "/System/Library/Fonts", "C:/Windows/Fonts", os.path.expanduser("~/.fonts"))
+_FONT_FILES = {False: ("DejaVuSans.ttf", "LiberationSans-Regular.ttf", "Arial.ttf", "arial.ttf"),
+               True: ("DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf", "Arial Bold.ttf", "arialbd.ttf")}
+
+
+def _find_font(bold):
+    for d in _FONT_DIRS:
+        if not os.path.isdir(d):
+            continue
+        for root, _, files in os.walk(d):
+            for name in _FONT_FILES[bold]:
+                if name in files:
+                    return os.path.join(root, name)
+    return None
+
+
+def _colour(v, grad):
+    if not v or v == "none" or v == "transparent":
+        return None
+    m = re.match(r"url\(#([^)]+)\)", v)
+    if m:
+        return grad.get(m.group(1), "#eef1f6")
+    v = v.strip()
+    if v.startswith("#") and len(v) == 4:
+        v = "#" + "".join(c * 2 for c in v[1:])
+    if v.startswith("#") and len(v) == 7:
+        return v
+    return {"white": "#ffffff", "black": "#000000", "red": "#ff0000"}.get(v, "#000000")
+
+
+def _arc_poly(p0, rx, ry, rot, large, sweep, p1):
+    """Points along an SVG arc (excluding p0)."""
+    x1, y1 = p0; x2, y2 = p1
+    if rx == 0 or ry == 0 or (x1 == x2 and y1 == y2):
+        return [p1]
+    phi = math.radians(rot); c, s = math.cos(phi), math.sin(phi)
+    dx, dy = (x1 - x2) / 2, (y1 - y2) / 2
+    xp, yp = c*dx + s*dy, -s*dx + c*dy
+    rx, ry = abs(rx), abs(ry)
+    lam = xp*xp/(rx*rx) + yp*yp/(ry*ry)
+    if lam > 1:
+        rx, ry = rx*math.sqrt(lam), ry*math.sqrt(lam)
+    num = rx*rx*ry*ry - rx*rx*yp*yp - ry*ry*xp*xp
+    den = rx*rx*yp*yp + ry*ry*xp*xp
+    f = math.sqrt(max(0.0, num/den)) if den else 0.0
+    if large == sweep:
+        f = -f
+    cxp, cyp = f*rx*yp/ry, -f*ry*xp/rx
+    cx = c*cxp - s*cyp + (x1 + x2)/2
+    cy = s*cxp + c*cyp + (y1 + y2)/2
+    ang = lambda ux, uy, vx, vy: math.atan2(ux*vy - uy*vx, ux*vx + uy*vy)
+    t1 = ang(1, 0, (xp - cxp)/rx, (yp - cyp)/ry)
+    dt = ang((xp - cxp)/rx, (yp - cyp)/ry, (-xp - cxp)/rx, (-yp - cyp)/ry)
+    if not sweep and dt > 0:
+        dt -= 2*math.pi
+    elif sweep and dt < 0:
+        dt += 2*math.pi
+    n = max(4, int(abs(dt) / (math.pi / 24)))
+    pts = []
+    for i in range(1, n + 1):
+        t = t1 + dt * i / n
+        pts.append((cx + c*rx*math.cos(t) - s*ry*math.sin(t),
+                    cy + s*rx*math.cos(t) + c*ry*math.sin(t)))
+    pts[-1] = p1
+    return pts
+
+
+def _svg_prims(svg_path):
+    """Flatten the library's SVG into drawing primitives, in paint order.
+    shape: {'polys': [(pts, closed)], fill, fill_op, stroke, sw, dash, mend, mstart}
+    text : {'x','y','s','size','bold','italic','fill','anchor'}
+    image: {'x','y','w','h','data'}"""
+    import base64
+    import xml.etree.ElementTree as ET
+    S = "{http://www.w3.org/2000/svg}"
+    root = ET.parse(svg_path).getroot()
+    grad, clip, marker, skip = {}, {}, {}, set()
+    for el in root.iter():
+        tag = el.tag.replace(S, "")
+        if tag in ("linearGradient", "radialGradient"):
+            stops = [s.get("stop-color") for s in el if s.tag.replace(S, "") == "stop"]
+            if stops:
+                grad[el.get("id")] = stops[min(1, len(stops) - 1)]
+        elif tag == "pattern":
+            grad[el.get("id")] = "#dfe3ea"
+        elif tag == "marker":
+            col = "#000000"
+            for c in el.iter():
+                if c.tag.replace(S, "") == "path" and c.get("fill"):
+                    col = c.get("fill")
+            marker[el.get("id")] = (col, _vnum(el.get("markerWidth"), 10),
+                                    _vnum(el.get("refX"), 3))
+        elif tag == "clipPath":
+            pts = []
+            for c in el:
+                for kd, p in _path_pts(c.get("d", "")):
+                    if kd == "arc":
+                        pts.extend(_arc_poly(*p))
+                    else:
+                        pts.append(p)
+            if pts:
+                clip[el.get("id")] = pts
+        if tag in ("defs", "marker", "pattern", "clipPath", "linearGradient", "radialGradient"):
+            skip.update(id(e) for e in el.iter())
+    out = []
+    for el in root.iter():
+        if id(el) in skip or el is root:
+            continue
+        tag = el.tag.replace(S, "")
+        g = lambda a, d=0.0: _vnum(el.get(a), d)
+        polys = None
+        if tag == "line":
+            polys = [([(g("x1"), g("y1")), (g("x2"), g("y2"))], False)]
+        elif tag == "rect":
+            x, y, rw, rh = g("x"), g("y"), g("width"), g("height")
+            if rw <= 0 or rh <= 0:
+                continue
+            r = min(g("rx", g("ry")), rw / 2, rh / 2)
+            if r > 0.5:
+                pts, n = [], 6
+                for (ccx, ccy, a0) in ((x + rw - r, y + r, -90), (x + rw - r, y + rh - r, 0),
+                                       (x + r, y + rh - r, 90), (x + r, y + r, 180)):
+                    for i in range(n + 1):
+                        a = math.radians(a0 + 90 * i / n)
+                        pts.append((ccx + r * math.cos(a), ccy + r * math.sin(a)))
+            else:
+                pts = [(x, y), (x + rw, y), (x + rw, y + rh), (x, y + rh)]
+            polys = [(pts, True)]
+        elif tag in ("circle", "ellipse"):
+            r = g("r")
+            cx, cy, rx, ry = g("cx"), g("cy"), g("rx", r), g("ry", r)
+            n = 48
+            polys = [([(cx + rx * math.cos(2 * math.pi * i / n), cy + ry * math.sin(2 * math.pi * i / n))
+                       for i in range(n)], True)]
+        elif tag in ("polygon", "polyline"):
+            nums = [float(v) for v in re.findall(r"-?\d*\.?\d+(?:e-?\d+)?", el.get("points", ""))]
+            pts = list(zip(nums[::2], nums[1::2]))
+            if len(pts) > 1:
+                polys = [(pts, tag == "polygon")]
+        elif tag == "path":
+            polys, cur = [], None
+            last = (0.0, 0.0)
+            for kd, p in _path_pts(el.get("d", "")):
+                if kd == "move":
+                    cur = [p]; polys.append([cur, False]); last = p
+                elif cur is None:
+                    continue
+                elif kd == "line":
+                    cur.append(p); last = p
+                elif kd == "arc":
+                    p0, rx, ry, rot, large, sweep, p1 = p
+                    cur.extend(_arc_poly(p0, rx, ry, rot, large, sweep, p1)); last = p1
+                elif kd == "close":
+                    polys[-1][1] = True
+            polys = [(pts, cl) for pts, cl in polys if len(pts) > 1]
+        elif tag == "text":
+            s = "".join(el.itertext()).strip()
+            if s:
+                fw = el.get("font-weight", "normal")
+                out.append({"t": "text", "x": g("x"), "y": g("y"), "s": s,
+                            "size": g("font-size", 11),
+                            "bold": fw in ("bold", "600", "700", "800", "900"),
+                            "italic": el.get("font-style") == "italic",
+                            "fill": _colour(el.get("fill", "#000000"), grad) or "#000000",
+                            "anchor": el.get("text-anchor", "start")})
+            continue
+        elif tag == "image":
+            href = el.get("href") or el.get("{http://www.w3.org/1999/xlink}href") or ""
+            if href.startswith("data:") and "base64," in href:
+                out.append({"t": "image", "x": g("x"), "y": g("y"), "w": g("width"),
+                            "h": g("height"), "data": base64.b64decode(href.split("base64,", 1)[1])})
+            continue
+        if not polys:
+            continue
+        stroke = _colour(el.get("stroke"), grad)
+        fill_attr = el.get("fill")
+        fill = _colour(fill_attr, grad) if fill_attr is not None else (None if stroke else "#000000")
+        dash = [float(v) for v in re.findall(r"\d*\.?\d+", el.get("stroke-dasharray", ""))]
+        mk = lambda a: marker.get((re.match(r"url\(#([^)]+)\)", el.get(a, "")) or [None, None])[1])
+        mc = re.match(r"url\(#([^)]+)\)", el.get("clip-path", ""))
+        out.append({"t": "shape", "polys": polys, "fill": fill,
+                    "clip": clip.get(mc.group(1)) if mc else None,
+                    "fill_op": _vnum(el.get("fill-opacity", el.get("opacity", 1)), 1),
+                    "stroke": stroke, "sw": _vnum(el.get("stroke-width"), 1),
+                    "dash": dash, "mend": mk("marker-end"), "mstart": mk("marker-start"),
+                    "cap": el.get("stroke-linecap", "butt")})
+    return out
+
+
+def _arrow_tri(a, b, mk):
+    """Arrowhead polygon at b for a segment a->b (library marker geometry)."""
+    col, mw, refx = mk
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    L = math.hypot(dx, dy) or 1.0
+    ux, uy = dx / L, dy / L
+    px, py = -uy, ux
+    k = mw / 10.0
+    P = lambda mx, my: (b[0] + ux * (mx - refx) * k + px * (my - 5) * k,
+                        b[1] + uy * (mx - refx) * k + py * (my - 5) * k)
+    return [P(0, 0.6), P(10, 5), P(0, 9.4), P(3, 5)], col
+
+
+def _text_width(s, size, bold):
+    return len(s) * size * (0.58 if bold else 0.54)
+
+
+def render_pdf_builtin(svg_path, pdf_path, paper="A3"):
+    """Vector PDF drawn with reportlab from the library's SVG subset."""
+    from reportlab.lib.colors import HexColor
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.pdfgen import canvas
+    import io
+    w, h = _svg_size(svg_path)
+    if paper:
+        pw, ph = PAPER_MM[paper]
+        if h > w:
+            pw, ph = ph, pw
+        pw, ph = pw / 25.4 * 72, ph / 25.4 * 72
+        m = 8 / 25.4 * 72
+        k = min((pw - 2 * m) / w, (ph - 2 * m) / h)
+    else:
+        k = 0.75
+        pw, ph = w * k, h * k
+    ox, oy = (pw - w * k) / 2, (ph - h * k) / 2
+    X = lambda x: ox + x * k
+    Y = lambda y: ph - oy - y * k
+    fonts = {}
+    for bold in (False, True):
+        f = _find_font(bold)
+        name = ("PFDSans-Bold" if bold else "PFDSans")
+        try:
+            pdfmetrics.registerFont(TTFont(name, f)) if f else None
+            fonts[bold] = name if f else ("Helvetica-Bold" if bold else "Helvetica")
+        except Exception:
+            fonts[bold] = "Helvetica-Bold" if bold else "Helvetica"
+    c = canvas.Canvas(pdf_path, pagesize=(pw, ph))
+    c.setTitle(os.path.splitext(os.path.basename(svg_path))[0])
+    c.setLineJoin(1)
+    for p in _svg_prims(svg_path):
+        if p["t"] == "text":
+            fn = fonts[p["bold"]]
+            c.setFillColor(HexColor(p["fill"]))
+            c.setFont(fn, p["size"] * k)
+            x, y = X(p["x"]), Y(p["y"])
+            {"middle": c.drawCentredString, "end": c.drawRightString}.get(
+                p["anchor"], c.drawString)(x, y, p["s"])
+            continue
+        if p["t"] == "image":
+            try:
+                img = ImageReader(io.BytesIO(p["data"]))
+                c.drawImage(img, X(p["x"]), Y(p["y"] + p["h"]), p["w"] * k, p["h"] * k,
+                            preserveAspectRatio=True, anchor="c", mask="auto")
+            except Exception:
+                pass                                   # e.g. an SVG logo: skipped
+            continue
+        if p.get("clip"):
+            c.saveState()
+            cp = c.beginPath()
+            cp.moveTo(X(p["clip"][0][0]), Y(p["clip"][0][1]))
+            for q in p["clip"][1:]:
+                cp.lineTo(X(q[0]), Y(q[1]))
+            cp.close()
+            c.clipPath(cp, stroke=0, fill=0)
+        path = c.beginPath()
+        for pts, closed in p["polys"]:
+            path.moveTo(X(pts[0][0]), Y(pts[0][1]))
+            for q in pts[1:]:
+                path.lineTo(X(q[0]), Y(q[1]))
+            if closed:
+                path.close()
+        do_fill = bool(p["fill"]) and any(cl for _, cl in p["polys"])
+        if do_fill:
+            c.setFillColor(HexColor(p["fill"]))
+            c.setFillAlpha(max(0.0, min(1.0, p["fill_op"])))
+        if p["stroke"]:
+            c.setStrokeColor(HexColor(p["stroke"]))
+            c.setLineWidth(p["sw"] * k)
+            c.setDash([d * k for d in p["dash"]] if p["dash"] else [])
+            c.setLineCap({"round": 1, "square": 2}.get(p["cap"], 0))
+        c.drawPath(path, stroke=1 if p["stroke"] else 0, fill=1 if do_fill else 0)
+        c.setFillAlpha(1)
+        for which, seg in (("mend", lambda pts: (pts[-2], pts[-1])),
+                           ("mstart", lambda pts: (pts[1], pts[0]))):
+            if p[which]:
+                a, b = seg(p["polys"][-1 if which == "mend" else 0][0])
+                tri, col = _arrow_tri(a, b, p[which])
+                ap = c.beginPath()
+                ap.moveTo(X(tri[0][0]), Y(tri[0][1]))
+                for q in tri[1:]:
+                    ap.lineTo(X(q[0]), Y(q[1]))
+                ap.close()
+                c.setFillColor(HexColor(col))
+                c.drawPath(ap, stroke=0, fill=1)
+        c.setDash([])
+        if p.get("clip"):
+            c.restoreState()
+    c.showPage()
+    c.save()
+    return pdf_path
+
+
+def render_png_builtin(svg_path, png_path, width):
+    """PNG drawn with Pillow from the library's SVG subset (2x supersampled)."""
+    from PIL import Image, ImageDraw, ImageFont
+    import io
+    w, h = _svg_size(svg_path)
+    ss = 2 if width <= 3000 else 1                  # supersample small images only (memory)
+    k = width / w * ss
+    W2, H2 = int(round(w * k)), int(round(h * k))
+    im = Image.new("RGBA", (W2, H2), (255, 255, 255, 255))
+    d = ImageDraw.Draw(im)
+    fcache = {}
+
+    def fnt(size, bold):
+        key = (int(round(size)), bold)
+        if key not in fcache:
+            f = _find_font(bold)
+            try:
+                fcache[key] = ImageFont.truetype(f, key[0]) if f else ImageFont.load_default()
+            except Exception:
+                fcache[key] = ImageFont.load_default()
+        return fcache[key]
+
+    T = lambda pts: [(x * k, y * k) for x, y in pts]
+
+    def dashed(pts, dash, col, lw):
+        on, off = dash[0] * k, (dash[1] if len(dash) > 1 else dash[0]) * k
+        state, left = True, on
+        for a, b in zip(pts, pts[1:]):
+            L = math.hypot(b[0] - a[0], b[1] - a[1])
+            pos = 0.0
+            while pos < L - 1e-9:
+                step = min(left, L - pos)
+                p0 = (a[0] + (b[0] - a[0]) * pos / L, a[1] + (b[1] - a[1]) * pos / L)
+                p1 = (a[0] + (b[0] - a[0]) * (pos + step) / L, a[1] + (b[1] - a[1]) * (pos + step) / L)
+                if state:
+                    d.line([p0, p1], fill=col, width=lw)
+                pos += step
+                left -= step
+                if left <= 1e-9:
+                    state = not state
+                    left = on if state else off
+
+    for p in _svg_prims(svg_path):
+        if p["t"] == "text":
+            f = fnt(p["size"] * k, p["bold"])
+            anchor = {"middle": "ms", "end": "rs"}.get(p["anchor"], "ls")
+            d.text((p["x"] * k, p["y"] * k), p["s"], font=f, fill=p["fill"], anchor=anchor)
+            continue
+        if p["t"] == "image":
+            try:
+                lg = Image.open(io.BytesIO(p["data"])).convert("RGBA")
+                lg.thumbnail((int(p["w"] * k), int(p["h"] * k)), Image.LANCZOS)
+                im.alpha_composite(lg, (int(p["x"] * k + (p["w"] * k - lg.width) / 2),
+                                        int(p["y"] * k + (p["h"] * k - lg.height) / 2)))
+            except Exception:
+                pass
+            continue
+        if p.get("clip"):
+            layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
+            ld = ImageDraw.Draw(layer)
+            for pts, closed in p["polys"]:
+                if p["fill"] and closed and len(pts) > 2:
+                    rgb = tuple(int(p["fill"][i:i + 2], 16) for i in (1, 3, 5))
+                    ld.polygon(T(pts), fill=rgb + (int(255 * p["fill_op"]),))
+                if p["stroke"]:
+                    q = T(pts + ([pts[0]] if closed else []))
+                    if p["dash"]:
+                        dd, d = d, ld
+                        dashed(q, p["dash"], p["stroke"], max(1, int(round(p["sw"] * k))))
+                        d = dd
+                    else:
+                        ld.line(q, fill=p["stroke"], width=max(1, int(round(p["sw"] * k))))
+            mask = Image.new("L", im.size, 0)
+            ImageDraw.Draw(mask).polygon(T(p["clip"]), fill=255)
+            layer.putalpha(Image.composite(layer.getchannel("A"), Image.new("L", im.size, 0), mask))
+            im.alpha_composite(layer)
+            d = ImageDraw.Draw(im)
+            continue
+        if p["fill"]:
+            a = int(255 * max(0.0, min(1.0, p["fill_op"])))
+            rgb = tuple(int(p["fill"][i:i + 2], 16) for i in (1, 3, 5))
+            for pts, closed in p["polys"]:
+                if closed and len(pts) > 2:
+                    if a >= 255:
+                        d.polygon(T(pts), fill=rgb)
+                    else:
+                        ov = Image.new("RGBA", im.size, (0, 0, 0, 0))
+                        ImageDraw.Draw(ov).polygon(T(pts), fill=rgb + (a,))
+                        im.alpha_composite(ov)
+                        d = ImageDraw.Draw(im)
+        if p["stroke"]:
+            lw = max(1, int(round(p["sw"] * k)))
+            for pts, closed in p["polys"]:
+                q = T(pts + ([pts[0]] if closed else []))
+                if p["dash"]:
+                    dashed(q, p["dash"], p["stroke"], lw)
+                else:
+                    d.line(q, fill=p["stroke"], width=lw, joint="curve")
+        for which in ("mend", "mstart"):
+            if p[which]:
+                pts = p["polys"][-1 if which == "mend" else 0][0]
+                a, b = (pts[-2], pts[-1]) if which == "mend" else (pts[1], pts[0])
+                tri, col = _arrow_tri(a, b, p[which])
+                d.polygon(T(tri), fill=col)
+    im = im.convert("RGB").resize((int(round(w * width / w)), int(round(h * width / w))), Image.LANCZOS)
+    im.save(png_path)
+    return png_path
 
 
 # ---- Visio export ---------------------------------------------------------------

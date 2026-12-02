@@ -79,7 +79,7 @@ def fmt(v):
 
 # =============================================================== drawing
 MIRROR_REB = False
-W, H = 1800, 1400
+W, H = 1800, 1470
 d = PFD(W, H)
 d.sheet_title("TEG GAS DEHYDRATION UNIT 200",
               "Trayed glycol contactor  |  Flash, filtration and heat recovery  |  "
@@ -104,7 +104,7 @@ e202 = d.shell_tube(1280, 690, 210, 46)
 p201 = d.pump(1610, 860)
 
 # ---------------------------------------------------------------- battery-limit labels
-d.end_label(48, 476, "Wet gas", sub="5 MMSCMD, 70 bar")
+d.end_label(48, 404, "Wet gas", sub="5 MMSCMD, 70 bar")
 
 # ---------------------------------------------------------------- process streams
 s1 = d.route((40, 510), (v201["left"], 510), color=FEED_GAS)
@@ -114,7 +114,8 @@ s4 = d.leave(t201["top"], 110, "Dry gas", "to sales, 65 mg/Sm\u00b3 water", colo
 s5 = d.route(t201["bottom"], (700, 820), color=PROC, arrow=False)
 d.valve(709, 820, control=True)
 s6 = d.route((718, 820), (t202["left"], 340), color=PROC, start="right",
-             start_run=70)                                               # into reflux coil
+             via=[(850, 340)])                                          # into reflux coil, clear of the reboiler
+
 d.add('<line x1="1080" y1="340" x2="1160" y2="340" stroke="#404d60" '
       'stroke-width="1.2" stroke-dasharray="3,3"/>')                         # coil across the top
 d.route((t202["right"], 340), v202["left"], color=PROC)                    # out of reflux coil
@@ -152,7 +153,7 @@ s7 = [(vx, vy), (vx, vy - 60)]
 d.stream(f"M {vx},{vy} L {vx},{vy-60}", color=GAS, main=False, arrow=False)
 d.connector(vx, vy - 60, "A", direction="up", color=GAS)
 d.txt(vx - 16, vy - 82, "flash gas to burner", size=9, fill=GAS, anchor="end")
-d.txt(J[0] - 16, fy - 82, "flash gas", size=9, fill=GAS, anchor="end")
+d.txt(J[0] - 6, fy - 100, "flash gas", size=9, fill=GAS, anchor="start")
 d.junction(*J, color=SUB)
 d.stream(f"M {J[0]},{fy} L {fx},{fy}", color=SUB, main=False, dash="6,4")
 
@@ -178,7 +179,21 @@ d.tag_auto(p201, "P-201", "Glycol pump", prefer=("below", "left"))
 
 # ---------------------------------------------------------------- stream table
 nos = list(range(1, 17))
-d.stream_table([
+NOTES = [
+    f"1. Wet gas 5 MMSCMD (MW 18.5) at 70 bar, 30 °C, water-saturated ({W_SAT*1000:.2f} g/Sm³); "
+    f"dry gas {W_SPEC*1e6:.0f} mg/Sm³. Water removed {w_rem:.0f} kg/h. "
+    "Sm³ = standard m³ at 15 °C, 1.01325 bar.",
+    f"2. Lean TEG {LEAN_WT*100:.1f} wt%, {L_PER_KG:.0f} L per kg water removed "
+    f"({lean:,.0f} kg/h). Reboiler duty from the 2000 Btu/gal TEG rule of thumb.",
+    "3. Illustrative mass balance (closes around every unit); TEG losses and stripping gas "
+    "neglected. Not a simulation.",
+    "4. Conceptual PFD: relief, isolation and drain valves, instrumentation and spare pump "
+    "(A/B) are not shown.",
+]
+LEGEND = [("Process", PROC, "line"), ("Gas / vapour", GAS, "line"),
+          ("Gas feed / product", FEED_GAS, "line"), ("Fuel gas (fg)", SUB, "dashed"),
+          ("Stream no.", PROC, "flag")]
+tbl_end = d.stream_table([
     ("Stream", [str(n) for n in nos]),
     ("Temperature (°C)", [str(S[n][1]) for n in nos]),
     ("Pressure (bar a)", [f"{S[n][2]:.1f}" for n in nos]),
@@ -187,22 +202,11 @@ d.stream_table([
     ("Gas (kg/h)", [fmt(S[n][0]["gas"]) for n in nos]),
     ("Water (kg/h)", [fmt(S[n][0]["water"]) for n in nos]),
     ("TEG (kg/h)", [fmt(S[n][0]["teg"]) for n in nos]),
-], y=990, row_h=17, label_w=140, size=8.8)
+], y=d.table_y(8, notes=NOTES, legend=LEGEND), label_w=140)
 
 # ---------------------------------------------------------------- footer
-d.notes(40, 1160, "DESIGN BASIS & NOTES", [
-    f"1. Wet gas 5 MMSCMD (MW 18.5) at 70 bar, 30 °C, water-saturated ({W_SAT*1000:.2f} g/Sm³); "
-    f"dry gas {W_SPEC*1e6:.0f} mg/Sm³. Water removed {w_rem:.0f} kg/h.",
-    f"2. Lean TEG {LEAN_WT*100:.1f} wt%, {L_PER_KG:.0f} L per kg water removed "
-    f"({lean:,.0f} kg/h). Reboiler duty from the 2000 Btu/gal TEG rule of thumb.",
-    "3. Illustrative mass balance (closes around every unit); TEG losses and stripping gas "
-    "neglected. Not a simulation.",
-    "4. Conceptual PFD: relief, isolation and drain valves, instrumentation and spare pump "
-    "(A/B) are not shown.",
-])
-d.legend([("Process", PROC, "line"), ("Gas / vapour", GAS, "line"),
-          ("Gas feed / product", FEED_GAS, "line"), ("Fuel gas (fg)", SUB, "dashed"),
-          ("Stream no.", PROC, "flag")], x=40, y=H - 50, size=9.5)
+d.notes(40, tbl_end + 36 * d.ts, "DESIGN BASIS & NOTES", NOTES)
+d.legend(LEGEND, x=40, y=H - 50)
 d.title_block("TEG GAS DEHYDRATION UNIT 200", subtitle="Glycol contactor and regeneration",
               dwg_no="PFD-200-001", rev="A", date="2026-11-30")
 
