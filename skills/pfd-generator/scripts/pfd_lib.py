@@ -459,11 +459,19 @@ class PFD:
             else:
                 self.end_label(p[0] - 4, y, text, "end", color, sub)
         else:                                         # vertical end: text beyond the tip
-            if p[1] < q[1]:
-                y = p[1] - 8 * k - (18 * k if sub else 4 * k) - 4 * k
-            else:
-                y = p[1] + 14 * k
-            self.end_label(p[0], y, text, "middle", color, sub)
+            hgt = (18 * k if sub else 4 * k) + 16 * k
+            up = p[1] < q[1]
+            room = (p[1] - 16) if up else (self.h - 16 - p[1])
+            if room >= hgt + 10 * k:
+                y = p[1] - 8 * k - (18 * k if sub else 4 * k) - 4 * k if up else p[1] + 14 * k
+                self.end_label(p[0], y, text, "middle", color, sub)
+            else:                                     # too close to the frame: beside the tip
+                y = p[1] - 4 * k if up else p[1] - (18 * k if sub else 4 * k) - 4 * k
+                wd = max(text_width(text, 11 * k, True), text_width(sub or "", 9.5 * k))
+                if p[0] + 10 + wd < self.w - 24:
+                    self.end_label(p[0] + 10, y, text, "start", color, sub)
+                else:
+                    self.end_label(p[0] - 10, y, text, "end", color, sub)
 
     def util_label(self, x, y, text, color=CW, anchor="middle"):
         """Short utility code next to a utility stub: cw, cwr, lps, mps, cond."""
@@ -1775,6 +1783,11 @@ class PFD:
                 for t in labels:
                     if _seg_rect(a_, b_, _shrink(t["box"], -1.0)):   # touching counts
                         issues.append(f"line {w_['id']} runs through text '{t['s']}'")
+        fx0, fy0, fx1, fy1 = 18, 18, self.w - 18, self.h - 18
+        for t in labels:
+            b = t["box"]
+            if b[0] < fx0 or b[1] < fy0 or b[2] > fx1 or b[3] > fy1:
+                issues.append(f"text '{t['s']}' runs outside the sheet frame")
         for k, t in enumerate(labels):
             for o in self.obstacles:
                 tb, ob = _shrink(t["box"], 1), o["box"]
@@ -1805,6 +1818,9 @@ class PFD:
                         ok = True
                 elif x0 - tol <= p[0] <= x1 + tol and (0 <= y0 - p[1] <= tol or 0 <= p[1] - y1 <= tol):
                     ok = True                         # tip of a vertical arrow
+                elif (min(abs(p[0] - x0), abs(p[0] - x1)) <= tol and
+                      y0 - tol <= p[1] <= y1 + tol):
+                    ok = True                         # beside the tip (near the frame)
                 if ok:
                     break
             if not ok:

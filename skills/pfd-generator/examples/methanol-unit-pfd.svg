@@ -149,8 +149,8 @@
 <path d="M 1715.00,380.00 L 1715.00,340.00" fill="none" stroke="#2a8a3e" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt"/>
 <circle cx="1715" cy="340" r="3" fill="#2a8a3e"/>
 <path d="M 1715.00,340.00 L 1715.00,68.40" fill="none" stroke="#2a8a3e" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2a8a3e12)"/>
-<text x="1715" y="23.6" font-size="15.399999999999999" font-weight="600" fill="#1c2637" text-anchor="middle">Purge gas</text>
-<text x="1715" y="43.2" font-size="13.299999999999999" font-weight="normal" fill="#606e84" text-anchor="middle">to reformer fuel header</text>
+<text x="1725" y="60.0" font-size="15.399999999999999" font-weight="600" fill="#1c2637" text-anchor="start">Purge gas</text>
+<text x="1725" y="79.6" font-size="13.299999999999999" font-weight="normal" fill="#606e84" text-anchor="start">to reformer fuel header</text>
 <path d="M 1715.00,340.00 L 1241.50,340.00 Q 1233.50,340.00 1233.50,348.00 L 1233.50,552.00 Q 1233.50,560.00 1225.50,560.00 L 1185.40,560.00" fill="none" stroke="#2a8a3e" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2a8a3e12)"/>
 <defs><marker id="a2f436d12" viewBox="0 0 10 10" refX="3" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M 0,0.6 L 10,5 L 0,9.4 L 3,5 Z" fill="#2f436d" stroke="#2f436d" stroke-width="0.4" stroke-linejoin="round"/></marker></defs>
 <path d="M 1715.00,470.00 L 1715.00,592.00 Q 1715.00,600.00 1723.00,600.00 L 1794.60,600.00" fill="none" stroke="#2f436d" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="butt" marker-end="url(#a2f436d12)"/>
